@@ -674,7 +674,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     saveLanguage(language);
 
-    setList("#navLinks a", t.nav);
+    const navLabelsByHref = {
+      "index.html": t.nav[0],
+      "services.html": t.nav[1],
+      "about.html": t.nav[2],
+      "gallery.html": t.nav[3],
+      "contact.html": t.nav[4],
+      "print-online.html": t.navPrint,
+      "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+    };
+    $$("#navLinks a").forEach(link => {
+      const href = link.getAttribute("href");
+      if (href && navLabelsByHref[href]) link.textContent = navLabelsByHref[href];
+    });
 
     // FIX 1: Use navPrint, NOT t.print.
     // t.print is an object containing Print Online page translations.
@@ -693,7 +705,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (footerGroups[0]) {
       put("strong", t.footerHead[0], footerGroups[0]);
-      setList("a", t.footerQuick, footerGroups[0]);
+      const footerQuickByHref = {
+        "index.html": t.footerQuick[0],
+        "services.html": t.footerQuick[1],
+        "about.html": t.footerQuick[2],
+        "gallery.html": t.footerQuick[3],
+        "contact.html": t.footerQuick[4],
+        "print-online.html": t.footerQuick[5],
+        "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+      };
+      $$("a", footerGroups[0]).forEach(link => {
+        const href = link.getAttribute("href");
+        if (href && footerQuickByHref[href]) link.textContent = footerQuickByHref[href];
+      });
     }
 
     if (footerGroups[1]) {
