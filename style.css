@@ -2782,7 +2782,143 @@ html[data-theme="dark"] .hero .btn-secondary:hover {
   border-color: #d9b978 !important;
 }
 
-/* The upload note intentionally stays cream; its text must stay dark too. */
+/* ===== MOBILE HEADER OVERFLOW FIX (360px - 760px) ===== */
+@media (max-width: 760px) {
+  .navbar {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .brand {
+    min-width: 0;
+    gap: 9px;
+  }
+  .brand-text {
+    min-width: 0;
+  }
+  .brand-text strong,
+  .brand-text span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-logo-image {
+    width: 39px;
+    height: 39px;
+  }
+  .nav-actions {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .nav-print {
+    display: none;
+  }
+  .language-switcher {
+    margin-right: 0;
+  }
+  .language-switcher select {
+    min-width: 58px;
+    height: 36px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 34px;
+  }
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  .menu-toggle {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 400px) {
+  .navbar {
+    width: calc(100% - 16px);
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .brand-text strong {
+    font-size: 10.5px;
+    letter-spacing: 0.3px;
+  }
+  .brand-text span {
+    font-size: 6.5px;
+    letter-spacing: 0.5px;
+  }
+}
+
+/* ===== BATCH 3: DARK MODE WORKFLOW FIXES & HERO OVERFLOW GUARD ===== */
+.hero { overflow-x: clip; }
+.visual-glow { max-width: 100%; }
+
+html[data-theme="dark"] .print-settings-card,
+html[data-theme="dark"] .customer-details-card,
+html[data-theme="dark"] .order-review-card,
+html[data-theme="dark"] .tracking-card,
+html[data-theme="dark"] .tracking-result,
+html[data-theme="dark"] .phonepe-payment-card {
+  background: #102238 !important;
+  color: #eaf0f8 !important;
+  border-color: #30465f !important;
+}
+html[data-theme="dark"] .print-settings-heading h2,
+html[data-theme="dark"] .order-review-heading h2,
+html[data-theme="dark"] .customer-details-card h3,
+html[data-theme="dark"] .review-block h3,
+html[data-theme="dark"] .phonepe-payment-card h4,
+html[data-theme="dark"] .tracking-result h2,
+html[data-theme="dark"] .setting-copy strong,
+html[data-theme="dark"] .setting-group label,
+html[data-theme="dark"] .collection-note strong,
+html[data-theme="dark"] .review-detail strong,
+html[data-theme="dark"] .review-total-row,
+html[data-theme="dark"] .tracking-meta strong {
+  color: #eaf0f8 !important;
+}
+html[data-theme="dark"] .print-settings-heading p,
+html[data-theme="dark"] .order-review-heading p,
+html[data-theme="dark"] .setting-copy span,
+html[data-theme="dark"] .setting-group small,
+html[data-theme="dark"] .collection-note p,
+html[data-theme="dark"] .review-detail,
+html[data-theme="dark"] .review-document-list li,
+html[data-theme="dark"] .phonepe-payment-intro,
+html[data-theme="dark"] .phonepe-confirm-row,
+html[data-theme="dark"] .order-submit-note,
+html[data-theme="dark"] .tracking-help,
+html[data-theme="dark"] .tracking-result p,
+html[data-theme="dark"] .tracking-meta span,
+html[data-theme="dark"] .tracking-contact {
+  color: #b1bfd0 !important;
+}
+html[data-theme="dark"] .settings-hint,
+html[data-theme="dark"] .collection-note,
+html[data-theme="dark"] .tracking-meta div {
+  background: #0b1a2b !important;
+  color: #c5d1df !important;
+  border: 1px solid #263c54;
+}
+html[data-theme="dark"] .setting-row,
+html[data-theme="dark"] .review-block {
+  border-bottom-color: #263c54 !important;
+}
+html[data-theme="dark"] .fixed-setting {
+  background: #23344d !important;
+  color: #f0cc83 !important;
+}
+html[data-theme="dark"] .phonepe-warning {
+  background: #2b2212 !important;
+  color: #f0cc83 !important;
+  border: 1px solid #594420;
+}
+html[data-theme="dark"] .tracking-timeline li {
+  color: #8b9bb0 !important;
+}
+html[data-theme="dark"] .tracking-timeline li.done {
+  color: #63c79f !important;
+}
 html[data-theme="dark"] .upload-information {
   background: #fdfaf4 !important;
   border-color: #eadfc8 !important;

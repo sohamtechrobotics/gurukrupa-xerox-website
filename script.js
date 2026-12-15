@@ -22,10 +22,10 @@ document.addEventListener("DOMContentLoaded", () => {
       quick: ["Xerox & Printing", "Online Services", "Government Work", "Business Support"],
       printLabel: "PRINT WITHOUT THE WAIT",
       printTitle: 'Your documents.<br><span>Ready when you are.</span>',
-      printDescription: "Discover our upcoming online printing service. Prepare your documents and collect your prints conveniently from our shop.",
+      printDescription: "Upload your documents online, check your print settings and collect your prints conveniently from our shop.",
       printSteps: ["Upload your documents", "Review and confirm", "Pay securely and collect"],
       printButton: "Explore Print Online ↗",
-      printNote: "Online ordering will be available after the print-order system is launched.",
+      printNote: "Upload PDF, JPG or PNG files and track your order online.",
       whyLabel: "WHY GURUKRUPA",
       whyTitle: "One destination.<br>Many solutions.",
       whyDescription: "We bring essential services together to make your everyday work easier.",
@@ -81,10 +81,10 @@ document.addEventListener("DOMContentLoaded", () => {
       quick: ["झेरॉक्स आणि प्रिंटिंग", "ऑनलाइन सेवा", "सरकारी कामे", "व्यवसाय सहाय्य"],
       printLabel: "वाट न पाहता प्रिंटिंग",
       printTitle: 'तुमची कागदपत्रे.<br><span>तुमच्या सोयीच्या वेळी.</span>',
-      printDescription: "आमच्या आगामी ऑनलाइन प्रिंटिंग सेवेची माहिती घ्या. कागदपत्रे तयार करा आणि दुकानातून प्रिंट सहज घेऊन जा.",
+      printDescription: "तुमची कागदपत्रे ऑनलाइन अपलोड करा, प्रिंटिंगचे पर्याय तपासा आणि दुकानातून प्रिंट सहज घेऊन जा.",
       printSteps: ["कागदपत्रे अपलोड करा", "तपासून निश्चित करा", "सुरक्षित पेमेंट करून प्रिंट घ्या"],
       printButton: "ऑनलाइन प्रिंटिंग पहा ↗",
-      printNote: "ऑनलाइन ऑर्डरिंग सुविधा सुरू झाल्यानंतर उपलब्ध होईल.",
+      printNote: "PDF, JPG किंवा PNG फाइल्स अपलोड करा आणि ऑनलाइन ऑर्डर ट्रॅक करा.",
       whyLabel: "गुरुकृपा का निवडावे?",
       whyTitle: "एक ठिकाण.<br>अनेक उपाय.",
       whyDescription: "तुमची दैनंदिन कामे सोपी करण्यासाठी आवश्यक सेवा एकाच ठिकाणी.",
@@ -140,10 +140,10 @@ document.addEventListener("DOMContentLoaded", () => {
       quick: ["ज़ेरॉक्स और प्रिंटिंग", "ऑनलाइन सेवाएँ", "सरकारी कार्य", "व्यावसायिक सहायता"],
       printLabel: "बिना इंतज़ार प्रिंटिंग",
       printTitle: 'आपके दस्तावेज़।<br><span>आपकी सुविधा के अनुसार।</span>',
-      printDescription: "हमारी आगामी ऑनलाइन प्रिंटिंग सेवा के बारे में जानें। अपने दस्तावेज़ तैयार करें और दुकान से आसानी से प्रिंट प्राप्त करें।",
+      printDescription: "अपने दस्तावेज़ ऑनलाइन अपलोड करें, प्रिंट सेटिंग्स जाँचें और दुकान से आसानी से प्रिंट प्राप्त करें।",
       printSteps: ["दस्तावेज़ अपलोड करें", "जाँचें और पुष्टि करें", "सुरक्षित भुगतान करके प्रिंट लें"],
       printButton: "ऑनलाइन प्रिंटिंग देखें ↗",
-      printNote: "ऑनलाइन ऑर्डरिंग सुविधा सिस्टम शुरू होने के बाद उपलब्ध होगी।",
+      printNote: "PDF, JPG या PNG फाइलें अपलोड करें और अपना ऑर्डर ऑनलाइन ट्रैक करें।",
       whyLabel: "गुरुकृपा क्यों चुनें?",
       whyTitle: "एक जगह।<br>अनेक समाधान।",
       whyDescription: "आपके रोज़मर्रा के काम आसान बनाने के लिए आवश्यक सेवाएँ एक ही जगह।",
@@ -245,11 +245,11 @@ document.addEventListener("DOMContentLoaded", () => {
           ["Business Support", "Practical digital, typing and documentation assistance for local businesses."]
         ],
         enquire: "Enquire now ↗",
-        coming: "COMING ONLINE",
+        coming: "PRINT ONLINE",
         printTitle: "Printing made more convenient.",
-        printDesc: "Our planned online printing service will let customers submit documents, review the print-ready file and collect the finished order from our shop.",
-        discover: "Discover Print Online ↗",
-        note: "Online ordering and payment are not active yet."
+        printDesc: "Upload your documents online, review your print settings and pricing, and collect the finished order from our shop.",
+        discover: "Explore Print Online ↗",
+        note: "Online printing and order tracking are now live."
       },
       contact: {
         label: "GET IN TOUCH",
@@ -339,11 +339,11 @@ document.addEventListener("DOMContentLoaded", () => {
           ["व्यवसाय सहाय्य", "स्थानिक व्यवसायांसाठी डिजिटल कामे, टायपिंग आणि कागदपत्रविषयक व्यावहारिक मदत."]
         ],
         enquire: "चौकशी करा ↗",
-        coming: "लवकरच ऑनलाइन",
+        coming: "ऑनलाइन प्रिंटिंग",
         printTitle: "प्रिंटिंग आता अधिक सोयीस्कर.",
-        printDesc: "आमच्या नियोजित ऑनलाइन प्रिंटिंग सेवेद्वारे ग्राहक कागदपत्रे पाठवू शकतील, प्रिंटसाठी तयार फाईल तपासू शकतील आणि तयार ऑर्डर दुकानातून घेऊ शकतील.",
+        printDesc: "तुमची कागदपत्रे ऑनलाइन अपलोड करा, प्रिंटिंगचे पर्याय व किंमत तपासा आणि तयार ऑर्डर दुकानातून घेऊन जा.",
         discover: "ऑनलाइन प्रिंटिंग पहा ↗",
-        note: "ऑनलाइन ऑर्डर आणि पेमेंट सुविधा अद्याप सुरू झालेल्या नाहीत."
+        note: "ऑनलाइन प्रिंटिंग आणि ऑर्डर ट्रॅकिंग सुविधा आता सुरू आहे."
       },
       contact: {
         label: "संपर्क साधा",
@@ -433,11 +433,11 @@ document.addEventListener("DOMContentLoaded", () => {
           ["व्यावसायिक सहायता", "स्थानीय व्यवसायों के लिए डिजिटल कार्य, टाइपिंग और दस्तावेज़ संबंधी व्यावहारिक सहायता।"]
         ],
         enquire: "पूछताछ करें ↗",
-        coming: "जल्द ऑनलाइन",
+        coming: "ऑनलाइन प्रिंटिंग",
         printTitle: "प्रिंटिंग अब और सुविधाजनक।",
-        printDesc: "हमारी प्रस्तावित ऑनलाइन प्रिंटिंग सेवा से ग्राहक दस्तावेज़ भेज सकेंगे, प्रिंट के लिए तैयार फाइल देख सकेंगे और तैयार ऑर्डर दुकान से प्राप्त कर सकेंगे।",
+        printDesc: "अपने दस्तावेज़ ऑनलाइन अपलोड करें, प्रिंट सेटिंग्स और कीमत जाँचें, और तैयार ऑर्डर दुकान से प्राप्त करें।",
         discover: "ऑनलाइन प्रिंटिंग देखें ↗",
-        note: "ऑनलाइन ऑर्डर और भुगतान अभी सक्रिय नहीं हैं।"
+        note: "ऑनलाइन प्रिंटिंग और ऑर्डर ट्रॅकिंग सुविधा अब लाइव है।"
       },
       contact: {
         label: "संपर्क करें",
@@ -792,11 +792,13 @@ document.addEventListener("DOMContentLoaded", () => {
       put(".section-heading h2", d.title);
       put(".section-heading > p", d.desc);
 
-      $$(".gallery-item").forEach((card, i) => {
-        if (!d.cards[i]) return;
-        put("strong", d.cards[i][0], card);
-        put("small", d.cards[i][1], card);
-      });
+      if (!$(".gallery-real-grid")) {
+        $$(".gallery-item").forEach((card, i) => {
+          if (!d.cards[i]) return;
+          put("strong", d.cards[i][0], card);
+          put("small", d.cards[i][1], card);
+        });
+      }
 
       const note = $(".gallery-grid + p");
       if (note) note.textContent = d.note;
@@ -855,31 +857,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    /* PRINT ONLINE PAGE */
-
-    if (page === "print-online.html") {
-      const d = t.print;
-
-      put(".print-content .section-label", d.label);
-      put(".print-content h2", d.title);
-      put(".print-content > p:not(.print-note)", d.desc);
-      setList(".print-features p", d.steps);
-
-      put(".print-content .btn-light", d.button);
-      put(".print-note", d.note);
-      put(".file-size", d.file);
-      put(".print-ready", d.ready);
-
-      put(".section-heading .section-label", d.how);
-      put(".section-heading h2", d.howTitle);
-      put(".section-heading > p", d.howDesc);
-
-      $$(".why-grid .why-card").forEach((card, i) => {
-        if (!d.cards[i]) return;
-        put("h3", d.cards[i][0], card);
-        put("p", d.cards[i][1], card);
-      });
-    }
+    /* PRINT ONLINE PAGE: handled by translateWorkflowPage() so live workflow copy is preserved. */
 
     if (languageSelect) languageSelect.value = language;
   }
@@ -893,176 +871,296 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function translateWorkflowPage(language) {
     const page = location.pathname.split("/").pop() || "index.html";
-    const mr = language === "mr";
-    if (!mr) return; // English is the source HTML; Hindi remains on its existing fallback.
+    const lang = ["en", "mr", "hi"].includes(language) ? language : "en";
 
+    const cacheAttr = (el, key, current) => {
+      if (!(key in el.dataset)) el.dataset[key] = current;
+      return el.dataset[key];
+    };
     const text = (selector, value, root = document) => {
       const el = root.querySelector(selector);
-      if (el && value != null) el.textContent = value;
+      if (!el) return;
+      const orig = cacheAttr(el, "enText", el.textContent);
+      el.textContent = lang === "en" ? orig : (value != null ? value : orig);
     };
     const html = (selector, value) => {
       const el = document.querySelector(selector);
-      if (el && value != null) el.innerHTML = value;
+      if (!el) return;
+      const orig = cacheAttr(el, "enHtml", el.innerHTML);
+      el.innerHTML = lang === "en" ? orig : (value != null ? value : orig);
     };
     const list = (selector, values) => {
       document.querySelectorAll(selector).forEach((el, i) => {
-        if (values[i] != null) el.textContent = values[i];
+        const orig = cacheAttr(el, "enText", el.textContent);
+        el.textContent = lang === "en" ? orig : (values && values[i] != null ? values[i] : orig);
       });
     };
     const options = (selector, values) => {
       const el = document.querySelector(selector);
-      if (el) [...el.options].forEach((option, i) => {
-        if (values[i] != null) option.textContent = values[i];
+      if (!el) return;
+      [...el.options].forEach((option, i) => {
+        const orig = cacheAttr(option, "enText", option.textContent);
+        option.textContent = lang === "en" ? orig : (values && values[i] != null ? values[i] : orig);
       });
+    };
+    const placeholder = (selector, value) => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      const orig = cacheAttr(el, "enPlaceholder", el.placeholder || "");
+      el.placeholder = lang === "en" ? orig : (value != null ? value : orig);
     };
 
     if (page === "print-online.html") {
-      text(".print-section .print-content .section-label", "प्रिंटिंगची अधिक सोयीस्कर पद्धत");
-      html(".print-section .print-content h2", "स्मार्ट पद्धतीने प्रिंट करा.<br><span>दुकानातून प्रिंट घ्या.</span>");
-      text(".print-section .print-content > p", "तुमची कागदपत्रे ऑनलाइन तयार करा आणि गुरुकृपा झेरॉक्स येथे प्रिंट करून घ्या. फाइल्स निवडा, तपासा आणि सोयीस्करपणे दुकानातून प्रिंट घ्या.");
-      list(".print-features p", ["एकाहून अधिक फाइल्स", "फाइल्स निवडणे सोपे", "दुकानातून प्रिंट घ्या"]);
-      text(".print-section .btn-light", "कागदपत्रे निवडा ↓");
+      const dict = {
+        mr: {
+          heroLabel: "प्रिंटिंगची अधिक सोयीस्कर पद्धत",
+          heroH2: "स्मार्ट पद्धतीने प्रिंट करा.<br><span>दुकानातून प्रिंट घ्या.</span>",
+          heroP: "तुमची कागदपत्रे ऑनलाइन तयार करा आणि गुरुकृपा झेरॉक्स येथे प्रिंट करून घ्या. फाइल्स निवडा, तपासा आणि सोयीस्करपणे दुकानातून प्रिंट घ्या.",
+          heroSteps: ["एकाहून अधिक फाइल्स", "फाइल्स निवडणे सोपे", "दुकानातून प्रिंट घ्या"],
+          heroBtn: "कागदपत्रे निवडा ↓",
+          heroNote: "सबमिट करण्यापूर्वी तुमच्या फाइल्सचे पूर्वदृश्य आणि अंदाजे किंमत पाहा.",
+          sectionLabels: ["टप्पा ०१ — कागदपत्रांची निवड", "कागदपत्रांचे पूर्वदृश्य", "टप्पा ०२ — प्रिंटिंगचे पर्याय", "तुमची अंदाजे किंमत", "टप्पा ०३ — ऑर्डर तपासा", "ग्राहकाची माहिती", "पेमेंट — PHONEPE / UPI", "प्रक्रिया कशी असेल"],
+          texts: [
+            [".upload-heading h2", "तुमची कागदपत्रे निवडा."],
+            [".upload-heading p", "तुमच्या डिव्हाइसवरून एक किंवा अधिक फाइल्स निवडा. प्रिंट करायची नसलेली फाइल काढून टाका."],
+            ["#dropzone strong", "कागदपत्रे निवडा"],
+            ["#dropzone span:not(.upload-icon)", "येथे क्लिक करा किंवा फाइल्स ड्रॅग करून सोडा"],
+            ["#dropzone small", "PDF, JPG आणि PNG · प्रत्येक फाइल कमाल १५ MB"],
+            ["#clearFiles", "सर्व फाइल्स काढून टाका"],
+            ["#emptyState strong", "अद्याप कोणतीही कागदपत्रे जोडलेली नाहीत"],
+            ["#emptyState p", "तुम्ही निवडलेल्या फाइल्स येथे दिसतील."],
+            [".upload-list-header h3", "निवडलेली कागदपत्रे"],
+            [".preview-indicator", "स्थानिक पूर्वदृश्य"],
+            [".preview-placeholder strong", "पूर्वदृश्य येथे दिसेल"],
+            [".preview-placeholder p", "पाहण्यासाठी PDF कागदपत्र निवडा."],
+            [".preview-footer > strong", "कोणतेही कागदपत्र निवडलेले नाही"],
+            [".preview-footer > span", "PDF फाइल्ससाठी पूर्वदृश्य उपलब्ध आहे."],
+            [".upload-information strong", "कृपया नोंद घ्या"],
+            [".upload-information p", "PDF मधील पानांची संख्या आपोआप मोजली जाते. प्रत्येक JPG किंवा PNG फाइल एक पान मानली जाते. अचूक पानसंख्या आणि किंमत मिळण्यासाठी Word फाइल अपलोड करण्यापूर्वी PDF स्वरूपात जतन करा."],
+            [".print-settings-heading h2", "प्रिंटिंगचे पर्याय निवडा."],
+            [".print-settings-heading > p", "तुमच्या प्रिंटसाठी योग्य पर्याय निवडा आणि अंदाजे किंमत पाहा."],
+            [".setting-copy strong", "कागदाचा आकार"],
+            [".setting-copy span", "फक्त A4"],
+            ["label[for='printMode']", "प्रिंटचा प्रकार"],
+            ["label[for='pagesPerSheet']", "एका शीटवर किती पाने"],
+            ["label[for='duplexMode']", "प्रिंटिंगची बाजू"],
+            ["label[for='pageRanges']", "निवडक पानांची मर्यादा (ऐच्छिक)"],
+            ["#pageRangeHelp", "सर्व पाने प्रिंट करायची असल्यास रिकामे ठेवा. पानांची मर्यादा एकत्रित कागदपत्रांवर लागू होईल."],
+            ["label[for='orientation']", "पानाची दिशा"],
+            ["label[for='pageCount']", "अपलोड केलेली एकूण पाने"],
+            ["label[for='copyCount']", "प्रतींची संख्या"],
+            [".settings-hint", "शीटची संख्या = निवडलेली पाने ÷ (एका शीटवरील पाने × प्रिंटिंगच्या बाजू), आणि पुढील पूर्णांक घेतला जातो. लांब किंवा छोट्या बाजूने उलटल्याने शीटची संख्या बदलत नाही; फक्त उलटण्याची दिशा बदलते."],
+            [".estimate-disclaimer", "अंदाजे किंमत दुकानाच्या A4 प्रत्यक्ष शीटच्या दरांनुसार आहे. प्रिंटिंगचे पर्याय तुमच्या विनंतीसोबत नोंदवले जातील. अंतिम प्रिंटिंग मांडणी दुकानात केली जाईल."],
+            [".order-review-heading h2", "ऑर्डर तपासून पुढे जा."],
+            [".order-review-heading p", "तुमची कागदपत्रे आणि प्रिंट पर्याय तपासा, नंतर ऑर्डर सबमिट करा."],
+            [".order-review-section .review-block-heading h3", "निवडलेली कागदपत्रे"],
+            ["#reviewDocumentList .review-empty", "अद्याप कागदपत्रे निवडलेली नाहीत. पहिल्या टप्प्यात कागदपत्रे जोडा."],
+            [".customer-details-card h3", "आम्ही कोणाशी संपर्क साधावा?"],
+            ["label[for='customerName']", "तुमचे नाव"],
+            ["label[for='customerPhone']", "मोबाईल क्रमांक"],
+            [".collection-note strong", "दुकानातून प्रिंट घ्या"],
+            [".phonepe-payment-card h4", "अचूक रक्कम भरा"],
+            [".phonepe-payment-intro", "PhonePe किंवा इतर UPI अॅप वापरून गुरुकृपा झेरॉक्सचा QR कोड स्कॅन करा. खाली दाखवलेली अचूक रक्कम भरा."],
+            [".phonepe-warning", "पेमेंट करण्यापूर्वी UPI अॅपमध्ये प्राप्तकर्त्याचे नाव गुरुकृपा झेरॉक्स आहे याची खात्री करा. इतर कोणालाही पैसे पाठवू नका."],
+            ["label[for='utrReference']", "UPI व्यवहार संदर्भ क्रमांक / UTR"],
+            [".phonepe-utr-group small", "यशस्वी पेमेंटच्या तपशीलात हा संदर्भ क्रमांक मिळेल. तुमचा UPI PIN किंवा OTP येथे टाकू नका."],
+            [".phonepe-confirm-row span", "मी अचूक रक्कम भरली आहे आणि पेमेंट यशस्वी झाल्याची खात्री केली आहे."],
+            ["#sendOrderButton", "पेमेंट पडताळणीसाठी पाठवा ↗"],
+            [".order-submit-note", "तुमची कागदपत्रे आणि पेमेंट संदर्भ सुरक्षितपणे पाठवले जातील. दुकानाकडून पेमेंटची पडताळणी होईपर्यंत तुमची प्रिंट ऑर्डर स्वीकारली जाणार नाही."],
+            [".upload-process .section-heading h2", "प्रिंटिंगची प्रक्रिया सोपी."],
+            [".upload-process .section-heading > p", "कागदपत्रांची प्रिंटिंग सोपी आणि सोयीस्कर करण्यासाठी ही प्रक्रिया आहे."]
+          ],
+          printModeOpts: ["काळा-पांढरा", "रंगीत"],
+          ppsOpts: ["एका शीटवर १ पान", "एका शीटवर २ पाने", "एका शीटवर ४ पाने", "एका शीटवर ६ पाने", "एका शीटवर ९ पाने", "एका शीटवर १६ पाने"],
+          duplexOpts: ["एकाच बाजूने", "दोन्ही बाजूंनी — लांब बाजूने उलट", "दोन्ही बाजूंनी — छोट्या बाजूने उलट"],
+          orientOpts: ["आपोआप (कागदपत्रानुसार)", "उभे", "आडवे"],
+          placeholders: {
+            range: "उदा. १-१०, १२, १४-१६",
+            name: "तुमचे पूर्ण नाव लिहा",
+            phone: "१० अंकी मोबाईल क्रमांक",
+            utr: "UTR / व्यवहार संदर्भ क्रमांक लिहा"
+          },
+          labels: {
+            "Paper size": "कागदाचा आकार", "Selected pages": "निवडलेली पाने", "Pages per sheet": "एका शीटवरील पाने",
+            "Duplex": "प्रिंटिंगची बाजू", "Rate": "दर", "Sheets per copy": "प्रति प्रत शीट",
+            "Copies": "प्रती", "Total sheets": "एकूण शीट", "Print mode": "प्रिंटचा प्रकार",
+            "Page range": "पानांची मर्यादा", "All pages": "सर्व पाने", "Orientation": "पानाची दिशा",
+            "Selected pages per copy": "प्रति प्रती निवडलेली पाने", "Number of copies": "प्रतींची संख्या",
+            "Estimated total": "अंदाजे एकूण", "Amount to pay": "भरायची रक्कम"
+          }
+        },
+        hi: {
+          heroLabel: "प्रिंटिंग का अधिक सुविधाजनक तरीका",
+          heroH2: "स्मार्ट तरीके से प्रिंट करें।<br><span>दुकान से प्राप्त करें।</span>",
+          heroP: "अपने दस्तावेज़ ऑनलाइन तैयार करें और गुरुकृपा ज़ेरॉक्स पर प्रिंट करवाएँ। फाइलें चुनें, जाँचें और दुकान से आसानी से प्रिंट प्राप्त करें।",
+          heroSteps: ["एक से अधिक फाइलें", "आसान फाइल चयन", "दुकान से प्राप्त करें"],
+          heroBtn: "दस्तावेज़ चुनें ↓",
+          heroNote: "सबमिट करने से पहले अपनी फाइलों का पूर्वावलोकन और अनुमानित कीमत देखें।",
+          sectionLabels: ["चरण 01 — दस्तावेज़ चयन", "दस्तावेज़ पूर्वावलोकन", "चरण 02 — प्रिंट विकल्प", "आपकी अनुमानित कीमत", "चरण 03 — ऑर्डर जाँचें", "ग्राहक विवरण", "भुगतान — PHONEPE / UPI", "यह कैसे काम करता है"],
+          texts: [
+            [".upload-heading h2", "अपने दस्तावेज़ चुनें।"],
+            [".upload-heading p", "अपने डिवाइस से एक या अधिक फाइलें चुनें। जो फाइल प्रिंट नहीं करनी है उसे हटा दें।"],
+            ["#dropzone strong", "दस्तावेज़ चुनें"],
+            ["#dropzone span:not(.upload-icon)", "यहाँ क्लिक करें या फाइलें ड्रैग करके छोड़ें"],
+            ["#dropzone small", "PDF, JPG और PNG · प्रति फाइल अधिकतम 15 MB"],
+            ["#clearFiles", "सभी फाइलें हटाएँ"],
+            ["#emptyState strong", "अभी तक कोई दस्तावेज़ नहीं जोड़ा गया"],
+            ["#emptyState p", "आपके द्वारा चुनी गई फाइलें यहाँ दिखेंगी।"],
+            [".upload-list-header h3", "चुने गए दस्तावेज़"],
+            [".preview-indicator", "स्थानीय पूर्वावलोकन"],
+            [".preview-placeholder strong", "पूर्वावलोकन यहाँ दिखेगा"],
+            [".preview-placeholder p", "देखने के लिए PDF दस्तावेज़ चुनें।"],
+            [".preview-footer > strong", "कोई दस्तावेज़ नहीं चुना गया"],
+            [".preview-footer > span", "PDF फाइलों के लिए पूर्वावलोकन उपलब्ध है।"],
+            [".upload-information strong", "कृपया ध्यान दें"],
+            [".upload-information p", "PDF में पृष्ठों की संख्या अपने आप गिनी जाती है। प्रत्येक JPG या PNG फाइल एक पृष्ठ मानी जाती है। सटीक पृष्ठ संख्या और कीमत के लिए Word फाइल अपलोड करने से पहले PDF के रूप में सहेजें।"],
+            [".print-settings-heading h2", "प्रिंट विकल्प चुनें।"],
+            [".print-settings-heading > p", "अपनी प्राथमिकताएँ चुनें और तुरंत अनुमानित कीमत देखें।"],
+            [".setting-copy strong", "कागज़ का आकार"],
+            [".setting-copy span", "केवल A4"],
+            ["label[for='printMode']", "प्रिंट मोड"],
+            ["label[for='pagesPerSheet']", "प्रति शीट पृष्ठ"],
+            ["label[for='duplexMode']", "प्रिंटिंग साइड / डुप्लेक्स"],
+            ["label[for='pageRanges']", "कस्टम पेज रेंज (वैकल्पिक)"],
+            ["#pageRangeHelp", "सभी पृष्ठ प्रिंट करने के लिए खाली छोड़ दें। पेज रेंज संयुक्त दस्तावेज़ क्रम पर लागू होगी।"],
+            ["label[for='orientation']", "ओरिएंटेशन"],
+            ["label[for='pageCount']", "कुल अपलोड पृष्ठ"],
+            ["label[for='copyCount']", "प्रतियों की संख्या"],
+            [".settings-hint", "शीट की गणना = चुने गए पृष्ठ ÷ (प्रति शीट पृष्ठ × प्रति शीट साइड), ऊपर की ओर पूर्णांक। लॉन्ग-एज और शॉर्ट-एज डुप्लेक्स में शीट की संख्या समान रहती है।"],
+            [".estimate-disclaimer", "अनुमान दुकान की A4 शीट दरों पर आधारित है। प्रिंट विकल्प आपके अनुरोध के साथ सहेजे जाएँगे।"],
+            [".order-review-heading h2", "ऑर्डर की समीक्षा करें।"],
+            [".order-review-heading p", "अपने दस्तावेज़ और प्रिंट विकल्प जाँचें, फिर ऑर्डर सबमिट करें।"],
+            [".order-review-section .review-block-heading h3", "चुने गए दस्तावेज़"],
+            ["#reviewDocumentList .review-empty", "अभी तक कोई दस्तावेज़ नहीं चुना गया। चरण 1 में दस्तावेज़ जोड़ें।"],
+            [".customer-details-card h3", "हम किससे संपर्क करें?"],
+            ["label[for='customerName']", "आपका नाम"],
+            ["label[for='customerPhone']", "मोबाइल नंबर"],
+            [".collection-note strong", "दुकान से प्राप्त करें"],
+            [".phonepe-payment-card h4", "सटीक राशि का भुगतान करें"],
+            [".phonepe-payment-intro", "PhonePe या किसी अन्य UPI ऐप से गुरुकृपा ज़ेरॉक्स का QR कोड स्कैन करें। नीचे दिखाई गई सटीक राशि भरें।"],
+            [".phonepe-warning", "भुगतान करने से पहले सुनिश्चित करें कि UPI ऐप में प्राप्तकर्ता का नाम गुरुकृपा ज़ेरॉक्स है। किसी अन्य को भुगतान न करें।"],
+            ["label[for='utrReference']", "UPI लेनदेन संदर्भ / UTR"],
+            [".phonepe-utr-group small", "सफल भुगतान विवरण में यह संदर्भ संख्या मिलेगी। अपना UPI PIN या OTP यहाँ न डालें।"],
+            [".phonepe-confirm-row span", "मैंने सटीक राशि का भुगतान कर दिया है और भुगतान सफल होने की पुष्टि कर ली है।"],
+            ["#sendOrderButton", "भुगतान सत्यापन के लिए भेजें ↗"],
+            [".order-submit-note", "आपके दस्तावेज़ और भुगतान संदर्भ सुरक्षित रूप से भेजे जाएँगे। दुकान द्वारा भुगतान सत्यापन तक प्रिंट ऑर्डर स्वीकार नहीं होगा।"],
+            [".upload-process .section-heading h2", "प्रिंटिंग की सरल प्रक्रिया।"],
+            [".upload-process .section-heading > p", "दस्तावेज़ प्रिंटिंग को आसान और सुविधाजनक बनाने के लिए एक सीधी प्रक्रिया।"]
+          ],
+          printModeOpts: ["ब्लैक एंड व्हाइट", "रंगीन"],
+          ppsOpts: ["प्रति शीट 1 पृष्ठ", "प्रति शीट 2 पृष्ठ", "प्रति शीट 4 पृष्ठ", "प्रति शीट 6 पृष्ठ", "प्रति शीट 9 पृष्ठ", "प्रति शीट 16 पृष्ठ"],
+          duplexOpts: ["एकतरफा (Single-sided)", "दोनों तरफ — लॉन्ग एज फ्लिप", "दोनों तरफ — शॉर्ट एज फ्लिप"],
+          orientOpts: ["ऑटो (दस्तावेज़ अनुसार)", "पोर्ट्रेट (खड़ा)", "लैंडस्केप (आड़ा)"],
+          placeholders: {
+            range: "उदा. 1-10, 12, 14-16",
+            name: "अपना पूरा नाम लिखें",
+            phone: "10 अंकों का मोबाइल नंबर",
+            utr: "UTR / लेनदेन संदर्भ लिखें"
+          },
+          labels: {
+            "Paper size": "कागज़ का आकार", "Selected pages": "चुने गए पृष्ठ", "Pages per sheet": "प्रति शीट पृष्ठ",
+            "Duplex": "प्रिंटिंग साइड", "Rate": "दर", "Sheets per copy": "प्रति प्रति शीट",
+            "Copies": "प्रतियाँ", "Total sheets": "कुल शीट", "Print mode": "प्रिंट मोड",
+            "Page range": "पेज रेंज", "All pages": "सभी पृष्ठ", "Orientation": "ओरिएंटेशन",
+            "Selected pages per copy": "प्रति प्रति चुने गए पृष्ठ", "Number of copies": "प्रतियों की संख्या",
+            "Estimated total": "अनुमानित कुल", "Amount to pay": "भुगतान राशि"
+          }
+        }
+      };
+
+      const d = dict[lang] || {};
+      text(".print-section .print-content .section-label", d.heroLabel);
+      html(".print-section .print-content h2", d.heroH2);
+      text(".print-section .print-content > p:not(.print-note)", d.heroP);
+      list(".print-features p", d.heroSteps);
+      text(".print-section .btn-light", d.heroBtn);
+      text(".print-section .print-note", d.heroNote);
 
       const sectionLabels = [...document.querySelectorAll(".section-label")];
-      const labels = ["टप्पा ०१ — कागदपत्रांची निवड", "कागदपत्रांचे पूर्वदृश्य", "टप्पा ०२ — प्रिंटिंगचे पर्याय", "तुमची अंदाजे किंमत", "टप्पा ०३ — ऑर्डर तपासा", "ग्राहकाची माहिती", "पेमेंट — PHONEPE / UPI", "प्रक्रिया कशी असेल"];
-      sectionLabels.forEach((el, i) => { if (labels[i]) el.textContent = labels[i]; });
-
-      const headings = [
-        [".upload-heading h2", "तुमची कागदपत्रे निवडा."],
-        [".upload-panel h3", "निवडलेली कागदपत्रे"],
-        [".preview-placeholder strong", "पूर्वदृश्य येथे दिसेल"],
-        [".print-settings-heading h2", "प्रिंटिंगचे पर्याय निवडा."],
-        [".order-review-heading h2", "ऑर्डर तपासून पुढे जा."],
-        [".customer-details-card h3", "आम्ही कोणाशी संपर्क साधावा?"],
-        [".how-it-works-heading h2", "प्रिंटिंगची प्रक्रिया सोपी." ]
-      ];
-      headings.forEach(([s,v]) => text(s,v));
-
-      const replacements = [
-        ["#dropzone strong","कागदपत्रे निवडा"],
-        ["#dropzone span:not(.upload-icon)","येथे क्लिक करा किंवा फाइल्स ड्रॅग करून सोडा"],
-        ["#dropzone small","PDF, JPG आणि PNG · प्रत्येक फाइल कमाल १५ MB"],
-        ["#clearFiles","सर्व फाइल्स काढून टाका"],
-        ["#emptyState strong","अद्याप कोणतीही कागदपत्रे जोडलेली नाहीत"],
-        ["#emptyState p","तुम्ही निवडलेल्या फाइल्स येथे दिसतील."],
-        [".upload-list-header h3","निवडलेली कागदपत्रे"],
-        [".preview-footer > strong","कोणतेही कागदपत्र निवडलेले नाही"],
-        [".preview-footer > span","PDF फाइल्ससाठी पूर्वदृश्य उपलब्ध आहे."],
-        [".print-settings-heading > p","तुमच्या प्रिंटसाठी योग्य पर्याय निवडा."],
-        [".order-review-section .review-block-heading h3","निवडलेली कागदपत्रे"],
-        [".customer-details-card h3","आम्ही कोणाशी संपर्क साधावा?"],
-        [".phonepe-payment-card h4","अचूक रक्कम भरा"],
-        [".order-form-message",""],
-        [".preview-indicator","स्थानिक पूर्वदृश्य"],
-        [".preview-placeholder strong","पूर्वदृश्य येथे दिसेल"],
-        [".preview-placeholder p","पाहण्यासाठी PDF कागदपत्र निवडा."],
-        [".preview-help","PDF फाइल्ससाठी पूर्वदृश्य उपलब्ध आहे."],
-        [".info-box strong","कृपया नोंद घ्या"],
-        [".info-box p","PDF मधील पानांची संख्या आपोआप मोजली जाते. प्रत्येक JPG किंवा PNG फाइल एक पान मानली जाते. अचूक पानसंख्या आणि किंमत मिळण्यासाठी Word फाइल अपलोड करण्यापूर्वी PDF स्वरूपात जतन करा."],
-        ["#printModeLabel","प्रिंटचा प्रकार"],
-        ["label[for='pagesPerSheet']","एका शीटवर किती पाने"],
-        ["label[for='duplexMode']","प्रिंटिंगची बाजू"],
-        ["label[for='pageRanges']","निवडक पानांची मर्यादा (ऐच्छिक)"],
-        ["#pageRangeHelp","सर्व पाने प्रिंट करायची असल्यास रिकामे ठेवा. पानांची मर्यादा एकत्रित कागदपत्रांवर लागू होईल."],
-        ["label[for='orientation']","पानाची दिशा"],
-        ["label[for='pageCount']","अपलोड केलेली एकूण पाने"],
-        ["#pageCountHelp","निवडलेल्या PDF आणि प्रतिमांमधून पानांची संख्या मोजली जाते."],
-        ["label[for='copyCount']","प्रतींची संख्या"],
-        [".settings-hint","शीटची संख्या = निवडलेली पाने ÷ (एका शीटवरील पाने × प्रिंटिंगच्या बाजू), आणि पुढील पूर्णांक घेतला जातो. लांब किंवा छोट्या बाजूने उलटल्याने शीटची संख्या बदलत नाही; फक्त उलटण्याची दिशा बदलते."],
-        [".estimate-disclaimer","अंदाजे किंमत दुकानाच्या A4 प्रत्यक्ष शीटच्या दरांनुसार आहे. प्रिंटिंगचे पर्याय तुमच्या विनंतीसोबत नोंदवले जातील. अंतिम प्रिंटिंग मांडणी दुकानात केली जाईल."],
-        [".review-documents h3","निवडलेली कागदपत्रे"],
-        [".review-preferences h3","प्रिंटिंगचे पर्याय"],
-        [".customer-details-card .section-label","ग्राहकाची माहिती"],
-        ["label[for='customerName']","तुमचे नाव"],
-        ["label[for='customerPhone']","मोबाईल क्रमांक"],
-        [".customer-help","ऑर्डरची खात्री करण्यासाठी आवश्यक असल्यास आम्ही तुमच्याशी संपर्क साधू."],
-        [".collection-box strong","दुकानातून प्रिंट घ्या"],
-        [".phonepe-payment-intro","PhonePe किंवा इतर UPI अॅप वापरून गुरुकृपा झेरॉक्सचा QR कोड स्कॅन करा. खाली दाखवलेली अचूक रक्कम भरा."],
-        [".phonepe-warning","पेमेंट करण्यापूर्वी UPI अॅपमध्ये प्राप्तकर्त्याचे नाव गुरुकृपा झेरॉक्स आहे याची खात्री करा. इतर कोणालाही पैसे पाठवू नका."],
-        ["label[for='utrReference']","UPI व्यवहार संदर्भ क्रमांक / UTR"],
-        ["#utrReferenceHelp","यशस्वी पेमेंटच्या तपशीलात हा संदर्भ क्रमांक मिळेल. तुमचा UPI PIN किंवा OTP येथे टाकू नका."],
-        [".phonepe-confirm-row span","मी अचूक रक्कम भरली आहे आणि पेमेंट यशस्वी झाल्याची खात्री केली आहे."],
-        ["#sendOrderButton","पेमेंट पडताळणीसाठी पाठवा ↗"],
-        [".order-submit-note","तुमची कागदपत्रे आणि पेमेंट संदर्भ सुरक्षितपणे पाठवले जातील. दुकानाकडून पेमेंटची पडताळणी होईपर्यंत तुमची प्रिंट ऑर्डर स्वीकारली जाणार नाही."],
-        [".how-section > .container > p","कागदपत्रांची प्रिंटिंग सोपी आणि सोयीस्कर करण्यासाठी ही प्रक्रिया आहे."],
-        [".footer-links h4","महत्त्वाचे दुवे"]
-      ];
-      replacements.forEach(([s,v]) => text(s,v));
-
-      options("#printMode", ["काळा-पांढरा","रंगीत"]);
-      options("#pagesPerSheet", ["एका शीटवर १ पान","एका शीटवर २ पाने","एका शीटवर ४ पाने","एका शीटवर ६ पाने","एका शीटवर ९ पाने","एका शीटवर १६ पाने"]);
-      options("#duplexMode", ["एकाच बाजूने","दोन्ही बाजूंनी — लांब बाजूने उलट","दोन्ही बाजूंनी — छोट्या बाजूने उलट"]);
-      options("#orientation", ["आपोआप (कागदपत्रानुसार)","उभे","आडवे"]);
-      text(".print-settings-card > h3", "अंदाजे किंमत");
-      text("#reviewDocumentList .review-empty", "अद्याप कागदपत्रे निवडलेली नाहीत. पहिल्या टप्प्यात कागदपत्रे जोडा.");
-      text(".how-section h3:nth-of-type(1)", "अपलोड करा");
-      const pageCountHelp = document.querySelector("#pageCountHelp");
-      if (pageCountHelp) pageCountHelp.textContent = "निवडलेल्या PDF आणि प्रतिमांमधून पानांची संख्या मोजली जाते.";
-
-      // Translate fixed labels while leaving calculated numbers and rupee amounts intact.
-      const labelMap = {
-        "Paper size":"कागदाचा आकार","Selected pages":"निवडलेली पाने","Pages per sheet":"एका शीटवरील पाने",
-        "Duplex":"प्रिंटिंगची बाजू","Rate":"दर","Sheets per copy":"प्रति प्रत शीट",
-        "Copies":"प्रती","Total sheets":"एकूण शीट","Print mode":"प्रिंटचा प्रकार",
-        "Page range":"पानांची मर्यादा","All pages":"सर्व पाने","Orientation":"पानाची दिशा",
-        "Selected pages per copy":"प्रति प्रती निवडलेली पाने","Number of copies":"प्रतींची संख्या",
-        "Estimated total":"अंदाजे एकूण","Amount to pay":"भरायची रक्कम"
-      };
-      document.querySelectorAll(".estimate-line span,.review-detail span,.estimate-total span,.phonepe-amount span").forEach(el => {
-        if (labelMap[el.textContent.trim()]) el.textContent = labelMap[el.textContent.trim()];
+      sectionLabels.forEach((el, i) => {
+        const orig = cacheAttr(el, "enText", el.textContent);
+        el.textContent = lang === "en" ? orig : ((d.sectionLabels && d.sectionLabels[i]) || orig);
       });
-      text("#pageRanges",""); // no-op; preserve any customer-entered value
-      const range = document.querySelector("#pageRanges");
-      if (range) range.placeholder = "उदा. १-१०, १२, १४-१६";
-      const name = document.querySelector("#customerName");
-      if (name) name.placeholder = "तुमचे पूर्ण नाव लिहा";
-      const phone = document.querySelector("#customerPhone");
-      if (phone) phone.placeholder = "१० अंकी मोबाईल क्रमांक";
-      const utr = document.querySelector("#utrReference");
-      if (utr) utr.placeholder = "UTR / व्यवहार संदर्भ क्रमांक लिहा";
 
-      // Dynamic status text is also translated when the user switches language.
+      const keys = (dict.mr.texts || []).map(([s]) => s);
+      keys.forEach((sel, idx) => {
+        const val = d.texts && d.texts[idx] ? d.texts[idx][1] : null;
+        text(sel, val);
+      });
+
+      options("#printMode", d.printModeOpts);
+      options("#pagesPerSheet", d.ppsOpts);
+      options("#duplexMode", d.duplexOpts);
+      options("#orientation", d.orientOpts);
+
+      placeholder("#pageRanges", d.placeholders && d.placeholders.range);
+      placeholder("#customerName", d.placeholders && d.placeholders.name);
+      placeholder("#customerPhone", d.placeholders && d.placeholders.phone);
+      placeholder("#utrReference", d.placeholders && d.placeholders.utr);
+
+      document.querySelectorAll(".estimate-line span,.review-detail span,.estimate-total span,.phonepe-amount-row span").forEach(el => {
+        const orig = cacheAttr(el, "enText", el.textContent.trim());
+        el.textContent = lang === "en" ? orig : ((d.labels && d.labels[orig]) || orig);
+      });
+
       const count = document.getElementById("fileCount");
-      if (count && count.textContent.trim() === "No files selected") count.textContent = "कोणतीही फाइल निवडलेली नाही";
+      if (count && (count.textContent.trim() === "No files selected" || count.dataset.enText === "No files selected")) {
+        cacheAttr(count, "enText", count.textContent);
+        if (lang === "en") count.textContent = count.dataset.enText;
+        else if (lang === "mr") count.textContent = "कोणतीही फाइल निवडलेली नाही";
+        else if (lang === "hi") count.textContent = "कोई फाइल नहीं चुनी गई";
+      }
       const reviewCount = document.getElementById("reviewDocumentCount");
-      if (reviewCount && reviewCount.textContent.trim() === "0 files") reviewCount.textContent = "० फाइल्स";
+      if (reviewCount && (reviewCount.textContent.trim() === "0 files" || reviewCount.dataset.enText === "0 files")) {
+        cacheAttr(reviewCount, "enText", reviewCount.textContent);
+        if (lang === "en") reviewCount.textContent = reviewCount.dataset.enText;
+        else if (lang === "mr") reviewCount.textContent = "० फाइल्स";
+        else if (lang === "hi") reviewCount.textContent = "0 फाइलें";
+      }
     }
 
     if (page === "track-order.html") {
-      const map = [
-        [".tracking-heading .section-label","ग्राहक ऑर्डर ट्रॅकिंग"],
-        [".tracking-heading h1","तुमची ऑर्डर कुठपर्यंत आली आहे ते जाणून घ्या."],
-        [".tracking-heading > p","ऑर्डर क्रमांक किंवा पेमेंट विनंती क्रमांक आणि ऑर्डर देताना वापरलेला मोबाईल क्रमांक टाका. तुमची माहिती सुरक्षितपणे तपासली जाईल."],
-        ["label[for='reference']","ऑर्डर क्रमांक / पेमेंट विनंती क्रमांक"],
-        [".tracking-help","ऑर्डर मंजूर झाल्यानंतर GKX क्रमांक वापरा. पेमेंटची पडताळणी सुरू असल्यास PAY विनंती क्रमांक वापरा."],
-        ["label[for='phone']","नोंदणीकृत मोबाईल क्रमांक"],
-        ["#trackingButton","माझी ऑर्डर पाहा"],
-        ["#resultTitle","ऑर्डरची माहिती"],
-        [".tracking-contact","मदत हवी आहे? येथे फोन करा किंवा गुरुकृपा झेरॉक्स, प्लॉट क्र. ४८, बालाजी नगर, न्यू भोकरदन, भोकरदन येथे भेट द्या."]
-      ];
-      map.forEach(([s,v]) => text(s,v));
-      const ref = document.querySelector("#reference");
-      if (ref) ref.placeholder = "उदा. GKX-20261110-000002 किंवा PAY-...";
-      const phone = document.querySelector("#phone");
-      if (phone) phone.placeholder = "१० अंकी मोबाईल क्रमांक";
-      const message = document.querySelector("#trackingMessage");
-      if (message && message.textContent === "Checking…") message.textContent = "तपासत आहे…";
-      const submit = document.querySelector("#trackingButton");
-      if (submit && !submit.disabled) submit.textContent = "माझी ऑर्डर पाहा";
-      const status = document.querySelector("#resultStatus");
-      if (status) {
-        const statuses = {
-          "Order received":"ऑर्डर प्राप्त झाली","Printing in progress":"प्रिंटिंग सुरू आहे",
-          "Ready for collection":"प्रिंट तयार आहे — घेऊन जा","Completed":"ऑर्डर पूर्ण झाली",
-          "Order update":"ऑर्डरची माहिती","Payment request update":"पेमेंट विनंतीची माहिती",
-          "Your print order":"तुमची प्रिंट ऑर्डर"
-        };
-        if (statuses[status.textContent.trim()]) status.textContent = statuses[status.textContent.trim()];
-      }
-      document.querySelectorAll("#trackingTimeline [data-stage]").forEach((el, i) => {
-        const labels = ["ऑर्डर प्राप्त झाली","प्रिंटिंग सुरू आहे","प्रिंट तयार आहे","ऑर्डर पूर्ण झाली"];
-        if (labels[i]) el.textContent = labels[i];
+      const trackDict = {
+        mr: {
+          texts: [
+            [".tracking-heading .section-label", "ग्राहक ऑर्डर ट्रॅकिंग"],
+            [".tracking-heading h1", "तुमची ऑर्डर कुठपर्यंत आली आहे ते जाणून घ्या."],
+            [".tracking-heading > p", "ऑर्डर क्रमांक किंवा पेमेंट विनंती क्रमांक आणि ऑर्डर देताना वापरलेला मोबाईल क्रमांक टाका. तुमची माहिती सुरक्षितपणे तपासली जाईल."],
+            ["label[for='reference']", "ऑर्डर क्रमांक / पेमेंट विनंती क्रमांक"],
+            [".tracking-help", "ऑर्डर मंजूर झाल्यानंतर GKX क्रमांक वापरा. पेमेंटची पडताळणी सुरू असल्यास PAY विनंती क्रमांक वापरा."],
+            ["label[for='phone']", "नोंदणीकृत मोबाईल क्रमांक"],
+            ["#trackingButton", "माझी ऑर्डर पाहा"],
+            ["#resultTitle", "ऑर्डरची माहिती"],
+            [".tracking-contact", "मदत हवी आहे? येथे फोन करा किंवा गुरुकृपा झेरॉक्स, प्लॉट क्र. ४८, बालाजी नगर, न्यू भोकरदन, भोकरदन येथे भेट द्या."]
+          ],
+          refPh: "उदा. GKX-20261110-000002 किंवा PAY-...",
+          phonePh: "१० अंकी मोबाईल क्रमांक",
+          timeline: ["ऑर्डर प्राप्त झाली", "प्रिंटिंग सुरू आहे", "प्रिंट तयार आहे — घेऊन जा", "ऑर्डर पूर्ण झाली"]
+        },
+        hi: {
+          texts: [
+            [".tracking-heading .section-label", "ग्राहक ऑर्डर ट्रैकिंग"],
+            [".tracking-heading h1", "जानें आपका ऑर्डर कहाँ तक पहुँचा।"],
+            [".tracking-heading > p", "ऑर्डर नंबर या भुगतान अनुरोध नंबर और ऑर्डर देते समय दिया गया मोबाइल नंबर दर्ज करें। आपकी जानकारी सुरक्षित रूप से जाँची जाएगी।"],
+            ["label[for='reference']", "ऑर्डर नंबर / भुगतान अनुरोध नंबर"],
+            [".tracking-help", "स्वीकृति के बाद GKX ऑर्डर नंबर का उपयोग करें, या भुगतान सत्यापन के दौरान PAY अनुरोध नंबर का उपयोग करें।"],
+            ["label[for='phone']", "पंजीकृत मोबाइल नंबर"],
+            ["#trackingButton", "मेरा ऑर्डर ट्रैक करें"],
+            ["#resultTitle", "ऑर्डर अपडेट"],
+            [".tracking-contact", "मदद चाहिए? कॉल करें या गुरुकृपा ज़ेरॉक्स, प्लॉट नं. 48, बालाजी नगर, न्यू भोकरदन, भोकरदन आएँ।"]
+          ],
+          refPh: "उदा. GKX-20261110-000002 या PAY-...",
+          phonePh: "10 अंकों का मोबाइल नंबर",
+          timeline: ["ऑर्डर प्राप्त हुआ", "प्रिंटिंग जारी है", "प्रिंट तैयार है", "ऑर्डर पूर्ण हुआ"]
+        }
+      };
+      const td = trackDict[lang] || {};
+      trackDict.mr.texts.forEach(([sel], idx) => {
+        text(sel, td.texts && td.texts[idx] ? td.texts[idx][1] : null);
       });
+      placeholder("#reference", td.refPh);
+      placeholder("#phone", td.phonePh);
+      list("#trackingTimeline [data-stage]", td.timeline);
     }
   }
 
@@ -1085,9 +1183,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // translation so the shared navigation/footer cannot overwrite them.
     const page = location.pathname.split("/").pop() || "index.html";
     if (["print-online.html", "track-order.html"].includes(page)) {
-      if (language === "mr") {
-        translateWorkflowPage(language);
-      }
+      translateWorkflowPage(language);
     }
   }
 
@@ -1096,16 +1192,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (languageSelect) {
     languageSelect.addEventListener("change", event => {
-      const language = event.target.value;
-      const page = location.pathname.split("/").pop() || "index.html";
-      if (["print-online.html", "track-order.html"].includes(page) && language !== "mr") {
-        // These workflow pages use English as their source markup. Reloading
-        // restores every original label, placeholder and option when leaving Marathi.
-        saveLanguage(language);
-        location.reload();
-        return;
-      }
-      applyLanguage(language);
+      applyLanguage(event.target.value);
     });
   }
 
