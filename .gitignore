@@ -1,0 +1,9 @@
+# Local Supabase backups and sensitive configuration
+supabase/
+.env
+.env.*
+*.local
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db

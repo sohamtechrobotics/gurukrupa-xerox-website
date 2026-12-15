@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#071a33">
   <title>Track Your Print Order | Gurukrupa Xerox</title>
   <meta name="description" content="Securely check your Gurukrupa Xerox print order or payment request status.">
+  <link rel="canonical" href="https://sohamtechrobotics.github.io/gurukrupa-xerox-website/track-order.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -172,11 +173,13 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
   </div>
 </footer>
 
+<script src="config.js"></script>
 <script src="script.js?v=theme-spacing-final-20261110" defer></script>
 <script>
 (() => {
-  const SUPABASE_URL = "https://fnsueklwnlndbismlwda.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7";
+  const cfg = window.GURUKRUPA_CONFIG || {};
+  const SUPABASE_URL = cfg.supabaseUrl || "https://fnsueklwnlndbismlwda.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = cfg.supabasePublishableKey || "sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7";
   const form = document.getElementById("trackingForm");
   const button = document.getElementById("trackingButton");
   const message = document.getElementById("trackingMessage");

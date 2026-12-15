@@ -2919,6 +2919,28 @@ html[data-theme="dark"] .tracking-timeline li {
 html[data-theme="dark"] .tracking-timeline li.done {
   color: #63c79f !important;
 }
+
+/* ===== PHASE 2: ACCESSIBILITY & UI/UX POLISH ===== */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.language-switcher select {
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.service-card,
+.why-card,
+.contact-card,
+.gallery-item {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
 html[data-theme="dark"] .upload-information {
   background: #fdfaf4 !important;
   border-color: #eadfc8 !important;

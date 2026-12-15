@@ -954,6 +954,7 @@ document.addEventListener("DOMContentLoaded", () => {
             [".order-review-heading h2", "ऑर्डर तपासून पुढे जा."],
             [".order-review-heading p", "तुमची कागदपत्रे आणि प्रिंट पर्याय तपासा, नंतर ऑर्डर सबमिट करा."],
             [".order-review-section .review-block-heading h3", "निवडलेली कागदपत्रे"],
+            [".order-review-section .review-block:nth-of-type(2) h3", "प्रिंटिंगचे पर्याय"],
             ["#reviewDocumentList .review-empty", "अद्याप कागदपत्रे निवडलेली नाहीत. पहिल्या टप्प्यात कागदपत्रे जोडा."],
             [".customer-details-card h3", "आम्ही कोणाशी संपर्क साधावा?"],
             ["label[for='customerName']", "तुमचे नाव"],
@@ -1031,6 +1032,7 @@ document.addEventListener("DOMContentLoaded", () => {
             [".order-review-heading h2", "ऑर्डर की समीक्षा करें।"],
             [".order-review-heading p", "अपने दस्तावेज़ और प्रिंट विकल्प जाँचें, फिर ऑर्डर सबमिट करें।"],
             [".order-review-section .review-block-heading h3", "चुने गए दस्तावेज़"],
+            [".order-review-section .review-block:nth-of-type(2) h3", "प्रिंट विकल्प"],
             ["#reviewDocumentList .review-empty", "अभी तक कोई दस्तावेज़ नहीं चुना गया। चरण 1 में दस्तावेज़ जोड़ें।"],
             [".customer-details-card h3", "हम किससे संपर्क करें?"],
             ["label[for='customerName']", "आपका नाम"],
@@ -1076,7 +1078,7 @@ document.addEventListener("DOMContentLoaded", () => {
       text(".print-section .btn-light", d.heroBtn);
       text(".print-section .print-note", d.heroNote);
 
-      const sectionLabels = [...document.querySelectorAll(".section-label")];
+      const sectionLabels = [...document.querySelectorAll(".section-label")].slice(1);
       sectionLabels.forEach((el, i) => {
         const orig = cacheAttr(el, "enText", el.textContent);
         el.textContent = lang === "en" ? orig : ((d.sectionLabels && d.sectionLabels[i]) || orig);

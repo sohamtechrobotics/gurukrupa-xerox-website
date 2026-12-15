@@ -9,11 +9,13 @@
   <title>Print Online | Gurukrupa Xerox & Soham Multiservices</title>
   <meta name="description" content="Select your documents for online printing at Gurukrupa Xerox & Soham Multiservices, Bhokardan. Upload and prepare your files before placing an order.">
 
+  <link rel="canonical" href="https://sohamtechrobotics.github.io/gurukrupa-xerox-website/print-online.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css?v=dark-contrast-20261110-3">
+  <script src="config.js"></script>
   <script src="script.js?v=theme-spacing-final-20261110" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
@@ -778,7 +780,8 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
         button.disabled=true; button.textContent="Uploading documents…";
         message.textContent="Uploading your documents and submitting your payment request. Please keep this page open."; message.className="order-form-message";
         try {
-          const response = await fetch("https://fnsueklwnlndbismlwda.supabase.co/functions/v1/submit-payment-request", { method:"POST", headers:{ "apikey":"sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7" }, body:fd });
+          const cfg = window.GURUKRUPA_CONFIG || {};
+          const response = await fetch(`${cfg.supabaseUrl || "https://fnsueklwnlndbismlwda.supabase.co"}/functions/v1/submit-payment-request`, { method:"POST", headers:{ "apikey": cfg.supabasePublishableKey || "sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7" }, body:fd });
           const result = await response.json().catch(()=>({}));
           if (!response.ok || !result.success) throw new Error(readableError(result.error ?? result, `Your order could not be submitted (HTTP ${response.status}). Please try again.`));
           message.textContent=`Payment request submitted! Reference ID: ${result.requestId}. Amount: ${money(result.estimatedTotal)}. ${result.totalSheets} physical sheet(s). Your request is pending manual payment verification.`;
