@@ -39,6 +39,8 @@
     automationRuns: [],
     actionLogs: [],
     modeBanner: null,
+    liveStatusPill: "Checking AI…",
+    liveAiActive: false,
     taskStatus: "Ready",
     lastCsv: null,
   };
@@ -105,9 +107,11 @@
         .order("created_at", { ascending: true })
         .limit(40);
       state.messages = msgs || [];
-    } else if (!state.messages.length) {
+    }
+    if (!state.messages.length) {
       state.messages = [{ role: "assistant", content: GREETINGS[state.language], language: state.language, is_greeting: true }];
     }
+    if (state.liveAiActive) state.modeBanner = null;
   }
 
   function render() {
@@ -127,6 +131,7 @@
           <button type="button" class="cms-subbtn ${state.subTab === "chat" ? "active" : ""}" data-ai-sub="chat">AI Chat &amp; Voice</button>
           <button type="button" class="cms-subbtn ${state.subTab === "automations" ? "active" : ""}" data-ai-sub="automations">Smart Automations (${state.automations.length})</button>
           <button type="button" class="cms-subbtn ${state.subTab === "history" ? "active" : ""}" data-ai-sub="history">AI Activity History (${state.actionLogs.length})</button>
+          <span class="pill ${state.liveAiActive ? "live" : ""}" id="aiLiveProviderPill">${safe(state.liveStatusPill)}</span>
           <span class="pill" id="aiTaskStatusPill">${safe(state.taskStatus)}</span>
         </div>
       </div>
@@ -482,9 +487,17 @@
       });
       state.conversationId = out.conversation_id;
       state.lastCsv = out.csv_report || null;
-      state.modeBanner = out.mode === "mock_fallback"
-        ? "Safe Test / Guided Mode Active — Add GEMINI_API_KEY or OPENAI_API_KEY in Supabase Edge Function Secrets to enable full LLM reasoning. Authorised shop tools still run on real database records."
-        : null;
+      if (out.mode === "live") {
+        state.liveAiActive = true;
+        state.liveStatusPill = `✦ Live AI (${out.model || "Gemini"})`;
+        state.modeBanner = null;
+      } else {
+        state.liveAiActive = false;
+        state.liveStatusPill = "Guided Mode";
+        state.modeBanner = out.provider_error || (out.provider_configured
+          ? "AI provider temporarily unavailable. Switched to Safe Guided Mode for this turn."
+          : "Safe Test / Guided Mode Active — Add GEMINI_API_KEY or OPENAI_API_KEY in Supabase Edge Function Secrets to enable full LLM reasoning.");
+      }
       state.taskStatus = (out.pending_confirmations && out.pending_confirmations.length) ? "Waiting for confirmation" : "Completed";
 
       await loadHistoryAndBrief();
@@ -518,6 +531,20 @@
       state.taskStatus = "Failed";
       state.messages.push({ role: "assistant", content: err.message || "Action failed.", language: state.language });
       await loadHistoryAndBrief();
+      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
+        try {
+          const health = await callFn("ai-assistant", { health_check: true });
+          if (health.live_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else {
+            state.liveAiActive = false;
+            state.liveStatusPill = "Guided Mode";
+            state.modeBanner = health.diagnostic_message || null;
+          }
+        } catch (_) {}
+      }
       render();
     }
   }
@@ -530,11 +557,39 @@
       state.onNavigateTab = onNavigateTab;
       state.onDataChanged = onDataChanged;
       await loadHistoryAndBrief();
+      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
+        try {
+          const health = await callFn("ai-assistant", { health_check: true });
+          if (health.live_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else {
+            state.liveAiActive = false;
+            state.liveStatusPill = "Guided Mode";
+            state.modeBanner = health.diagnostic_message || null;
+          }
+        } catch (_) {}
+      }
       render();
     },
     async refresh() {
       if (!state.client) return;
       await loadHistoryAndBrief();
+      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
+        try {
+          const health = await callFn("ai-assistant", { health_check: true });
+          if (health.live_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else {
+            state.liveAiActive = false;
+            state.liveStatusPill = "Guided Mode";
+            state.modeBanner = health.diagnostic_message || null;
+          }
+        } catch (_) {}
+      }
       render();
     },
     async askQuick(text) {
