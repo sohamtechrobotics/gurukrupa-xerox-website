@@ -546,6 +546,65 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =====================================================
+     SHARED AUTH STATE & NAVBAR TRANSLATION HELPERS
+     ===================================================== */
+
+  function hasStoredAuthSession() {
+    try {
+      return Object.keys(localStorage).some(k => {
+        if (!k.startsWith("sb-") || !k.endsWith("-auth-token")) return false;
+        const raw = localStorage.getItem(k);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        return Boolean(parsed && parsed.access_token && parsed.user);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateAccountNavLink(isAuthenticated, language) {
+    const accLink = $("#navLinks [data-nav-account]");
+    if (!accLink) return;
+    const lang = ["en", "mr", "hi"].includes(language) ? language : getSavedLanguage();
+    accLink.href = isAuthenticated ? "dashboard.html" : "login.html";
+    accLink.classList.toggle("is-authenticated", Boolean(isAuthenticated));
+    const labelEl = accLink.querySelector(".nav-account-label");
+    const labelText = isAuthenticated
+      ? (lang === "mr" ? "माझे खाते" : lang === "hi" ? "मेरा खाता" : "My Account")
+      : (lang === "mr" ? "खाते" : lang === "hi" ? "खाता" : "Account");
+    if (labelEl) {
+      labelEl.textContent = labelText;
+    } else {
+      accLink.textContent = labelText;
+    }
+    const curPage = location.pathname.split("/").pop() || "index.html";
+    if (["login.html", "register.html", "forgot-password.html", "dashboard.html"].includes(curPage)) {
+      accLink.setAttribute("aria-current", "page");
+    }
+  }
+
+  function translateNavbarLinks(language, navLabels) {
+    const lang = ["en", "mr", "hi"].includes(language) ? language : "en";
+    const navPrintLabel = lang === "mr" ? "ऑनलाइन प्रिंटिंग" : lang === "hi" ? "ऑनलाइन प्रिंटिंग" : "Print Online";
+    const navLabelsByHref = {
+      "index.html": navLabels[0],
+      "services.html": navLabels[1],
+      "about.html": navLabels[2],
+      "gallery.html": navLabels[3],
+      "contact.html": navLabels[4],
+      "print-online.html": navPrintLabel,
+      "track-order.html": lang === "mr" ? "ऑर्डरची स्थिती पाहा" : lang === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+    };
+    $$("#navLinks a").forEach(link => {
+      if (link.hasAttribute("data-nav-account")) return;
+      const href = link.getAttribute("href");
+      if (href && navLabelsByHref[href]) link.textContent = navLabelsByHref[href];
+    });
+    updateAccountNavLink(hasStoredAuthSession(), lang);
+  }
+
+  /* =====================================================
      HOMEPAGE TRANSLATION
      ===================================================== */
 
@@ -554,15 +613,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     saveLanguage(language);
 
-    setList("#navLinks a", t.nav);
-    const navPrintItem = $('#navLinks a[href="print-online.html"]');
-    if (navPrintItem) navPrintItem.textContent = language === "mr" ? "ऑनलाइन प्रिंटिंग" : "Print Online";
-    const navTrackItem = $('#navLinks a[href="track-order.html"]');
-    if (navTrackItem) navTrackItem.textContent = language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order";
-    const navLoginItem = $('#navLinks a[href="login.html"]');
-    if (navLoginItem) navLoginItem.textContent = language === "mr" ? "खाते" : language === "hi" ? "खाता" : "Account";
-    const navDashItem = $('#navLinks a[href="dashboard.html"]');
-    if (navDashItem) navDashItem.textContent = language === "mr" ? "डॅशबोर्ड" : language === "hi" ? "डैशबोर्ड" : "Dashboard";
+    translateNavbarLinks(language, t.nav);
 
     put(".eyebrow", t.heroEyebrow);
     putHTML(".hero h1", t.heroTitle);
@@ -678,21 +729,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     saveLanguage(language);
 
-    const navLabelsByHref = {
-      "index.html": t.nav[0],
-      "services.html": t.nav[1],
-      "about.html": t.nav[2],
-      "gallery.html": t.nav[3],
-      "contact.html": t.nav[4],
-      "print-online.html": t.navPrint,
-      "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order",
-      "login.html": language === "mr" ? "खाते" : language === "hi" ? "खाता" : "Account",
-      "dashboard.html": language === "mr" ? "डॅशबोर्ड" : language === "hi" ? "डैशबोर्ड" : "Dashboard"
-    };
-    $$("#navLinks a").forEach(link => {
-      const href = link.getAttribute("href");
-      if (href && navLabelsByHref[href]) link.textContent = navLabelsByHref[href];
-    });
+    translateNavbarLinks(language, t.nav);
 
     // FIX 1: Use navPrint, NOT t.print.
     // t.print is an object containing Print Online page translations.
@@ -1193,6 +1230,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (["print-online.html", "track-order.html"].includes(page)) {
       translateWorkflowPage(language);
     }
+    if (typeof updateWelcomeModalCopy === "function") {
+      updateWelcomeModalCopy(language);
+    }
   }
 
   const initialLanguage = getSavedLanguage();
@@ -1319,25 +1359,203 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =====================================================
-     ACCOUNT NAVIGATION LINK + NON-BLOCKING CMS ANNOUNCEMENT
+     ACCOUNT NAVIGATION SYNC + FIRST-VISIT WELCOME POPUP + CMS ANNOUNCEMENT
      ===================================================== */
-  if (navLinks && !navLinks.querySelector('a[href="login.html"], a[href="dashboard.html"]')) {
-    const accLink = document.createElement("a");
-    let hasSession = false;
-    try {
-      hasSession = Object.keys(localStorage).some(k => k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k));
-    } catch (_) {}
-    accLink.href = hasSession ? "dashboard.html" : "login.html";
-    const langNow = getSavedLanguage();
-    accLink.textContent = hasSession
-      ? (langNow === "mr" ? "डॅशबोर्ड" : langNow === "hi" ? "डैशबोर्ड" : "Dashboard")
-      : (langNow === "mr" ? "खाते" : langNow === "hi" ? "खाता" : "Account");
-    const curPage = location.pathname.split("/").pop();
-    if (["login.html", "register.html", "forgot-password.html", "dashboard.html"].includes(curPage)) {
-      accLink.setAttribute("aria-current", "page");
+  const WELCOME_DISMISSED_KEY = "gkx_welcome_dismissed_v1";
+  const PUBLIC_WELCOME_PAGES = new Set([
+    "",
+    "index.html",
+    "services.html",
+    "about.html",
+    "gallery.html",
+    "contact.html",
+    "print-online.html",
+    "track-order.html"
+  ]);
+  const welcomeCopy = {
+    en: {
+      eyebrow: "CUSTOMER PORTAL",
+      title: "Welcome to Gurukrupa Xerox!",
+      desc: "Sign in or create your account to manage print orders, track requests and access your customer dashboard.",
+      signIn: "Sign In",
+      createAccount: "Create Account",
+      continueBrowsing: "Continue browsing",
+      closeLabel: "Close welcome dialog"
+    },
+    mr: {
+      eyebrow: "ग्राहक पोर्टल",
+      title: "गुरुकृपा झेरॉक्समध्ये आपले स्वागत आहे!",
+      desc: "तुमच्या प्रिंट ऑर्डर्स व्यवस्थापित करण्यासाठी, विनंत्या ट्रॅक करण्यासाठी आणि ग्राहक डॅशबोर्ड वापरण्यासाठी साइन इन करा किंवा खाते तयार करा.",
+      signIn: "साइन इन करा",
+      createAccount: "खाते तयार करा",
+      continueBrowsing: "ब्राउझिंग सुरू ठेवा",
+      closeLabel: "स्वागत संवाद बंद करा"
+    },
+    hi: {
+      eyebrow: "ग्राहक पोर्टल",
+      title: "गुरुकृपा ज़ेरॉक्स में आपका स्वागत है!",
+      desc: "अपने प्रिंट ऑर्डर प्रबंधित करने, अनुरोध ट्रैक करने और ग्राहक डैशबोर्ड देखने के लिए साइन इन करें या खाता बनाएँ।",
+      signIn: "साइन इन करें",
+      createAccount: "खाता बनाएँ",
+      continueBrowsing: "ब्राउज़िंग जारी रखें",
+      closeLabel: "स्वागत संवाद बंद करें"
     }
-    navLinks.appendChild(accLink);
+  };
+
+  function markWelcomeDismissed() {
+    try {
+      localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+    } catch (_) {}
   }
+
+  function isWelcomeDismissed() {
+    try {
+      return localStorage.getItem(WELCOME_DISMISSED_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateWelcomeModalCopy(language) {
+    const modal = document.getElementById("gkxWelcomeModal");
+    if (!modal) return;
+    const lang = ["en", "mr", "hi"].includes(language) ? language : "en";
+    const copy = welcomeCopy[lang] || welcomeCopy.en;
+    const setText = (sel, val) => {
+      const el = modal.querySelector(sel);
+      if (el) el.textContent = val;
+    };
+    setText("[data-welcome-eyebrow]", copy.eyebrow);
+    setText("#gkxWelcomeTitle", copy.title);
+    setText("#gkxWelcomeDesc", copy.desc);
+    setText("[data-welcome-signin]", copy.signIn);
+    setText("[data-welcome-register]", copy.createAccount);
+    setText("[data-welcome-continue]", copy.continueBrowsing);
+    const closeBtn = modal.querySelector("[data-welcome-close]");
+    if (closeBtn) closeBtn.setAttribute("aria-label", copy.closeLabel);
+  }
+
+  function openWelcomeModal() {
+    if (document.getElementById("gkxWelcomeModal")) return;
+    const curPage = location.pathname.split("/").pop() || "index.html";
+    const redirectSuffix = curPage === "print-online.html" ? "?redirect=print-online.html" : "";
+    const lang = getSavedLanguage();
+    const copy = welcomeCopy[lang] || welcomeCopy.en;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const overlay = document.createElement("div");
+    overlay.id = "gkxWelcomeModal";
+    overlay.className = "gkx-welcome-backdrop";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "gkxWelcomeTitle");
+    overlay.setAttribute("aria-describedby", "gkxWelcomeDesc");
+
+    overlay.innerHTML = `
+      <div class="gkx-welcome-card">
+        <button type="button" class="gkx-welcome-close" data-welcome-close aria-label="${copy.closeLabel}">×</button>
+        <div class="gkx-welcome-badge">
+          <span class="gkx-welcome-dot" aria-hidden="true"></span>
+          <span data-welcome-eyebrow>${copy.eyebrow}</span>
+        </div>
+        <h2 id="gkxWelcomeTitle">${copy.title}</h2>
+        <p id="gkxWelcomeDesc">${copy.desc}</p>
+        <div class="gkx-welcome-actions">
+          <a href="login.html${redirectSuffix}" class="gkx-welcome-btn-primary" data-welcome-signin>${copy.signIn}</a>
+          <a href="register.html${redirectSuffix}" class="gkx-welcome-btn-secondary" data-welcome-register>${copy.createAccount}</a>
+        </div>
+        <button type="button" class="gkx-welcome-continue" data-welcome-continue>${copy.continueBrowsing}</button>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    document.body.classList.add("gkx-modal-open");
+
+    requestAnimationFrame(() => {
+      overlay.classList.add("is-visible");
+    });
+
+    const getFocusable = () =>
+      [...overlay.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+
+    const closeModal = () => {
+      markWelcomeDismissed();
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.classList.remove("is-visible");
+      document.body.classList.remove("gkx-modal-open");
+      setTimeout(() => {
+        overlay.remove();
+        if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+          previouslyFocused.focus();
+        }
+      }, 180);
+    };
+
+    const onKeyDown = event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeModal();
+        return;
+      }
+      if (event.key === "Tab") {
+        const items = getFocusable();
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeModal();
+    });
+    overlay.querySelector("[data-welcome-close]")?.addEventListener("click", closeModal);
+    overlay.querySelector("[data-welcome-continue]")?.addEventListener("click", closeModal);
+    overlay.querySelector("[data-welcome-signin]")?.addEventListener("click", markWelcomeDismissed);
+    overlay.querySelector("[data-welcome-register]")?.addEventListener("click", markWelcomeDismissed);
+
+    const primaryAction = overlay.querySelector("[data-welcome-signin]");
+    if (primaryAction) primaryAction.focus();
+  }
+
+  async function initAuthNavAndWelcome() {
+    let authenticated = hasStoredAuthSession();
+    updateAccountNavLink(authenticated, getSavedLanguage());
+
+    if (window.GKXAuth && typeof window.GKXAuth.getClient === "function") {
+      try {
+        const client = window.GKXAuth.getClient();
+        const { data } = await client.auth.getSession();
+        authenticated = Boolean(data?.session?.user);
+        updateAccountNavLink(authenticated, getSavedLanguage());
+        if (!window._gkxNavAuthHooked) {
+          window._gkxNavAuthHooked = true;
+          client.auth.onAuthStateChange((_event, session) => {
+            updateAccountNavLink(Boolean(session?.user), getSavedLanguage());
+          });
+        }
+      } catch (_) {}
+    }
+
+    const curPage = location.pathname.split("/").pop() || "index.html";
+    if (!PUBLIC_WELCOME_PAGES.has(curPage)) return;
+    if (authenticated || isWelcomeDismissed()) return;
+
+    setTimeout(() => {
+      if (!authenticated && !isWelcomeDismissed() && !hasStoredAuthSession()) {
+        openWelcomeModal();
+      }
+    }, 450);
+  }
+
+  initAuthNavAndWelcome();
 
   // Non-blocking CMS announcement banner on public pages (falls back silently if empty/offline)
   if (isHomePage && window.GURUKRUPA_CONFIG) {
