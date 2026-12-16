@@ -13,11 +13,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.1">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js" defer></script>
-  <script src="script.js?v=2.0.1" defer></script>
+  <script src="auth.js?v=3.0.0" defer></script>
+  <script src="script.js?v=3.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -59,16 +59,16 @@
         </div>
         <div class="dash-hero-actions">
           <a href="print-online.html" class="btn-primary">New Print Order ↗</a>
-          <button type="button" class="dash-btn-outline" id="dashLogoutBtn">Sign out</button>
+          <button type="button" class="dash-btn-outline" id="dashLogoutBtn" data-i18n="signOutBtn">Sign out</button>
         </div>
       </section>
 
       <nav class="dash-tabs" role="tablist" aria-label="Dashboard sections">
-        <button type="button" class="dash-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
-        <button type="button" class="dash-tab" data-tab="orders" role="tab" aria-selected="false">My Orders</button>
-        <button type="button" class="dash-tab" data-tab="link" role="tab" aria-selected="false">Link Past Orders</button>
-        <button type="button" class="dash-tab" data-tab="profile" role="tab" aria-selected="false">My Profile</button>
-        <button type="button" class="dash-tab" data-tab="notifications" role="tab" aria-selected="false">Notifications &amp; Help</button>
+        <button type="button" class="dash-tab active" data-tab="overview" role="tab" aria-selected="true" data-i18n="tabOverview">Overview</button>
+        <button type="button" class="dash-tab" data-tab="orders" role="tab" aria-selected="false" data-i18n="tabOrders">My Orders</button>
+        <button type="button" class="dash-tab" data-tab="link" role="tab" aria-selected="false" data-i18n="tabLink">Link Past Orders</button>
+        <button type="button" class="dash-tab" data-tab="profile" role="tab" aria-selected="false" data-i18n="tabProfile">My Profile</button>
+        <button type="button" class="dash-tab" data-tab="notifications" role="tab" aria-selected="false" data-i18n="tabAlerts">Notifications &amp; Help</button>
       </nav>
 
       <!-- TAB: OVERVIEW -->
@@ -178,11 +178,11 @@
             <form id="changePasswordForm" class="dash-form">
               <div class="setting-group">
                 <label for="dashNewPw">New password (minimum 8 characters)</label>
-                <input id="dashNewPw" type="password" minlength="8" maxlength="72" required>
+                <input id="dashNewPw" type="password" minlength="8" maxlength="72" data-pw-toggle required>
               </div>
               <div class="setting-group">
                 <label for="dashConfirmPw">Confirm new password</label>
-                <input id="dashConfirmPw" type="password" minlength="8" maxlength="72" required>
+                <input id="dashConfirmPw" type="password" minlength="8" maxlength="72" data-pw-toggle required>
               </div>
               <button type="submit" class="auth-submit" id="savePwBtn">Update password</button>
             </form>
@@ -252,6 +252,7 @@
         <a href="about.html">About Us</a>
         <a href="gallery.html">Gallery</a>
         <a href="contact.html">Contact</a>
+        <a href="policies.html">FAQs &amp; Policies</a>
       </div>
       <div class="footer-links">
         <strong>OUR SERVICES</strong>
@@ -290,6 +291,7 @@
       let requests = [];
       let notifications = [];
       let activeModalItem = null;
+      let lastModalTrigger = null;
 
       try {
         profile = await ensureCustomerProfile(user);
@@ -426,6 +428,9 @@
       }
 
       function reorderItem(raw) {
+        if (!window.confirm("Reuse these print settings (mode, sides, copies) on Print Online? You will still upload PDFs and confirm payment before placing a new order.")) {
+          return;
+        }
         const prefs = {
           printMode: raw.print_mode || "bw",
           pagesPerSheet: raw.pages_per_sheet || 1,
@@ -519,11 +524,27 @@
           });
         }
 
+        lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         document.getElementById("orderDetailModal").classList.remove("hidden");
+        document.getElementById("closeModalBtn")?.focus();
       }
 
-      document.getElementById("closeModalBtn").addEventListener("click", () => {
-        document.getElementById("orderDetailModal").classList.add("hidden");
+      function closeOrderModal() {
+        const modal = document.getElementById("orderDetailModal");
+        if (!modal || modal.classList.contains("hidden")) return;
+        modal.classList.add("hidden");
+        if (lastModalTrigger && document.contains(lastModalTrigger)) {
+          lastModalTrigger.focus();
+        }
+        lastModalTrigger = null;
+      }
+
+      document.getElementById("closeModalBtn").addEventListener("click", closeOrderModal);
+      document.getElementById("orderDetailModal").addEventListener("click", (e) => {
+        if (e.target.id === "orderDetailModal") closeOrderModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeOrderModal();
       });
       document.getElementById("modalPrintReceiptBtn").addEventListener("click", () => {
         const area = document.getElementById("printableReceiptArea");

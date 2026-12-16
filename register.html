@@ -13,11 +13,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.1">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js" defer></script>
-  <script src="script.js?v=2.0.1" defer></script>
+  <script src="auth.js?v=3.0.0" defer></script>
+  <script src="script.js?v=3.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -47,9 +47,9 @@
 
   <main class="auth-main">
     <section class="auth-card" aria-labelledby="registerTitle">
-      <span class="section-label">NEW CUSTOMER ACCOUNT</span>
-      <h1 id="registerTitle">Create your <span>account.</span></h1>
-      <p class="auth-subtitle">Register once to submit Print Online orders, link past GKX/PAY orders, and track everything in one place.</p>
+      <span class="section-label" data-i18n="regEyebrow">NEW CUSTOMER ACCOUNT</span>
+      <h1 id="registerTitle" data-i18n="regTitle">Create your <span>account.</span></h1>
+      <p class="auth-subtitle" data-i18n="regSubtitle">Register once to submit Print Online orders, link past GKX/PAY orders, and track everything in one place.</p>
 
       <form id="registerForm" class="auth-form">
         <div class="setting-group">
@@ -70,12 +70,13 @@
 
         <div class="setting-group">
           <label for="regPassword">Password (minimum 8 characters) *</label>
-          <input id="regPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Choose a strong password" required>
+          <input id="regPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Choose a strong password" data-pw-toggle required>
+          <div id="regPwStrength" class="pw-strength-meter" aria-live="polite"></div>
         </div>
 
         <div class="setting-group">
           <label for="regPasswordConfirm">Confirm password *</label>
-          <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Re-enter your password" required>
+          <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Re-enter your password" data-pw-toggle required>
         </div>
 
         <label class="phonepe-confirm-row" for="regWhatsappOptIn" style="margin: 4px 0 16px;">
@@ -83,13 +84,13 @@
           <span>I agree to receive WhatsApp order &amp; collection updates on my mobile number (when enabled).</span>
         </label>
 
-        <button type="submit" class="auth-submit" id="registerButton">Create account ↗</button>
+        <button type="submit" class="auth-submit" id="registerButton" data-i18n="regSubmit">Create account ↗</button>
         <p class="auth-message" id="registerMessage" role="status" aria-live="polite"></p>
       </form>
 
       <div class="auth-footer-switch">
-        <span>Already have an account?</span>
-        <a href="login.html" id="loginLink">Sign in here →</a>
+        <span data-i18n="alreadyAccount">Already have an account?</span>
+        <a href="login.html" id="loginLink" data-i18n="signInHere">Sign in here →</a>
       </div>
     </section>
   </main>
@@ -112,6 +113,7 @@
         <a href="about.html">About Us</a>
         <a href="gallery.html">Gallery</a>
         <a href="contact.html">Contact</a>
+        <a href="policies.html">FAQs &amp; Policies</a>
       </div>
       <div class="footer-links">
         <strong>OUR SERVICES</strong>
@@ -146,6 +148,7 @@
       phoneEl.addEventListener("input", () => {
         phoneEl.value = phoneEl.value.replace(/\D/g, "").slice(0, 10);
       });
+      window.GKXAuth.bindPasswordStrength("regPassword", "regPwStrength");
 
       const form = document.getElementById("registerForm");
       const btn = document.getElementById("registerButton");

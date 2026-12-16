@@ -267,20 +267,20 @@ document.addEventListener("DOMContentLoaded", () => {
       print: {
         label: "A MORE CONVENIENT WAY TO PRINT",
         title: "Print smarter. Collect locally.",
-        desc: "We are planning an online printing experience that will let you submit your documents remotely, review the print-ready version and collect your completed order from our shop.",
-        steps: ["Upload your document", "Review file and pricing", "Pay and collect"],
-        button: "Enquire on WhatsApp ↗",
-        note: "Online upload, checkout, order tracking and payment are not active yet. Please contact the shop for current printing orders.",
-        file: "Illustrative preview",
-        ready: "✓ Concept preview",
-        how: "HOW IT WILL WORK",
+        desc: "Upload your documents online, configure print preferences, check instant pricing, pay via UPI/PhonePe, and collect from our shop.",
+        steps: ["Multiple files supported", "Instant price estimate", "Track & collect locally"],
+        button: "Choose documents ↓",
+        note: "Preview your files and estimated total before submitting.",
+        file: "Local preview",
+        ready: "✓ Ready",
+        how: "HOW IT WORKS",
         howTitle: "Three simple steps.",
-        howDesc: "The planned system is designed to make remote printing convenient while keeping collection at our shop.",
+        howDesc: "Upload PDFs or images remotely, verify your estimate, and collect from Gurukrupa Xerox.",
         cards: [
-          ["Upload", "Submit a PDF, image or supported document file."],
-          ["Review", "Check the converted print-ready file and price before confirming."],
-          ["Collect", "Complete payment when the system launches and collect your order from the shop."],
-          ["Track", "Planned order updates and collection confirmation."]
+          ["Upload", "Submit a PDF, JPG or PNG file (up to 15 MB each)."],
+          ["Review", "Check the page preview, print options and server-verified pricing."],
+          ["Pay & Confirm", "Pay via PhonePe / UPI and submit your UTR reference securely."],
+          ["Track & Collect", "Track approval and printing status, then collect from our shop."]
         ]
       }
     },
@@ -350,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
         title: "आम्ही मदतीसाठी येथे आहोत.",
         desc: "तुम्हाला काही प्रश्न आहेत किंवा मदत हवी आहे? खालील पर्यायांद्वारे आमच्याशी संपर्क साधा.",
         cards: [
-          ["आमच्या केंद्राला भेट द्या", "आमचा पत्ता", "प्लॉट नं. ४८, बालाजी नगर, न्यू भोकरदन, भोकरदन, जालना, महाराष्ट्र – ४३११४.", "मार्ग पहा ↗"],
+          ["आमच्या केंद्राला भेट द्या", "आमचा पत्ता", "प्लॉट नं. ४८, बालाजी नगर, न्यू भोकरदन, भोकरदन, जालना, महाराष्ट्र – ४३१११४.", "मार्ग पहा ↗"],
           ["कॉल किंवा WhatsApp", "फोन", "झेरॉक्स, प्रिंटिंग, ऑनलाइन अर्ज आणि इतर सेवांबद्दल आमच्याशी बोला.", "कॉल करा ↗", "WhatsApp ↗"],
           ["आम्हाला ईमेल करा", "ईमेल", "तुमचे प्रश्न आणि सेवा चौकशी आमच्या ईमेलवर पाठवा.", "ईमेल पाठवा ↗"]
         ],
@@ -361,20 +361,20 @@ document.addEventListener("DOMContentLoaded", () => {
       print: {
         label: "प्रिंटिंगची अधिक सोयीस्कर पद्धत",
         title: "स्मार्ट प्रिंटिंग. दुकानातून संकलन.",
-        desc: "आम्ही ऑनलाइन प्रिंटिंग सुविधा सुरू करण्याच्या तयारीत आहोत. याद्वारे तुम्ही कागदपत्रे ऑनलाइन पाठवू शकाल, प्रिंटसाठी तयार फाईल तपासू शकाल आणि पूर्ण ऑर्डर दुकानातून घेऊ शकाल.",
+        desc: "तुमची कागदपत्रे ऑनलाइन अपलोड करा, प्रिंटिंगचे पर्याय आणि किंमत तपासा, UPI द्वारे पेमेंट करा आणि दुकानातून ऑर्डर घ्या.",
         steps: ["कागदपत्र अपलोड करा", "फाईल आणि किंमत तपासा", "पेमेंट करून प्रिंट घ्या"],
-        button: "WhatsApp वर चौकशी करा ↗",
-        note: "ऑनलाइन अपलोड, चेकआउट, ऑर्डर ट्रॅकिंग आणि पेमेंट सुविधा अद्याप सुरू नाहीत. सध्याच्या प्रिंटिंग ऑर्डरसाठी कृपया दुकानाशी संपर्क साधा.",
-        file: "प्रातिनिधिक पूर्वावलोकन",
-        ready: "✓ संकल्पना पूर्वावलोकन",
-        how: "ही प्रक्रिया कशी असेल",
+        button: "कागदपत्रे निवडा ↓",
+        note: "सबमिट करण्यापूर्वी तुमच्या फाइल्सचे पूर्वदृश्य आणि अंदाजे किंमत पाहा.",
+        file: "स्थानिक पूर्वदृश्य",
+        ready: "✓ तयार",
+        how: "ही प्रक्रिया कशी चालते",
         howTitle: "तीन सोप्या पायऱ्या.",
-        howDesc: "दुकानातून प्रिंट घेण्याची सुविधा कायम ठेवून ऑनलाइन प्रिंटिंग अधिक सोयीस्कर करणे, अशी या नियोजित प्रणालीची रचना आहे.",
+        howDesc: "दुकानातून प्रिंट घेण्याची सुविधा कायम ठेवून ऑनलाइन प्रिंटिंग अधिक सोयीस्कर करण्यासाठी ही प्रणाली आहे.",
         cards: [
-          ["अपलोड", "PDF, प्रतिमा किंवा समर्थित कागदपत्र फाईल पाठवा."],
-          ["तपासणी", "पुष्टी करण्यापूर्वी रूपांतरित प्रिंट-तयार फाईल आणि किंमत तपासा."],
-          ["प्रिंट घ्या", "प्रणाली सुरू झाल्यावर पेमेंट पूर्ण करा आणि दुकानातून ऑर्डर घ्या."],
-          ["ट्रॅकिंग", "ऑर्डर अपडेट आणि संकलनाची पुष्टी देण्याची नियोजित सुविधा."]
+          ["अपलोड", "PDF, JPG किंवा PNG फाइल पाठवा (कमाल १५ MB)."],
+          ["तपासणी", "प्रिंट-तयार पूर्वदृश्य आणि किंमत तपासा."],
+          ["पेमेंट व पुष्टी", "PhonePe / UPI द्वारे पेमेंट पूर्ण करा आणि UTR संदर्भ नोंदवा."],
+          ["ट्रॅकिंग", "ऑर्डर अपडेट आणि संकलनाची स्थिती तपासा."]
         ]
       }
     },
@@ -455,20 +455,20 @@ document.addEventListener("DOMContentLoaded", () => {
       print: {
         label: "प्रिंट करने का अधिक सुविधाजनक तरीका",
         title: "स्मार्ट प्रिंटिंग। दुकान से प्राप्त करें।",
-        desc: "हम ऑनलाइन प्रिंटिंग सुविधा शुरू करने की योजना बना रहे हैं। इसमें आप दस्तावेज़ ऑनलाइन भेज सकेंगे, प्रिंट के लिए तैयार फाइल देख सकेंगे और तैयार ऑर्डर दुकान से प्राप्त कर सकेंगे।",
+        desc: "अपने दस्तावेज़ ऑनलाइन अपलोड करें, प्रिंट विकल्प और कीमत जाँचें, UPI से भुगतान करें और दुकान से ऑर्डर प्राप्त करें।",
         steps: ["अपना दस्तावेज़ अपलोड करें", "फाइल और कीमत जाँचें", "भुगतान करें और प्रिंट लें"],
-        button: "WhatsApp पर पूछताछ करें ↗",
-        note: "ऑनलाइन अपलोड, चेकआउट, ऑर्डर ट्रैकिंग और भुगतान अभी सक्रिय नहीं हैं। वर्तमान प्रिंटिंग ऑर्डर के लिए कृपया दुकान से संपर्क करें।",
-        file: "उदाहरण पूर्वावलोकन",
-        ready: "✓ अवधारणा पूर्वावलोकन",
-        how: "यह कैसे काम करेगा",
+        button: "दस्तावेज़ चुनें ↓",
+        note: "सबमिट करने से पहले अपनी फाइलों का पूर्वावलोकन और अनुमानित कीमत देखें।",
+        file: "स्थानीय पूर्वावलोकन",
+        ready: "✓ तैयार",
+        how: "यह कैसे काम करता है",
         howTitle: "तीन आसान चरण।",
-        howDesc: "प्रस्तावित प्रणाली का उद्देश्य दुकान से प्रिंट प्राप्त करने की सुविधा बनाए रखते हुए ऑनलाइन प्रिंटिंग को आसान बनाना है।",
+        howDesc: "दुकान से प्रिंट प्राप्त करने की सुविधा के साथ ऑनलाइन प्रिंटिंग को आसान और तेज़ बनाया गया है।",
         cards: [
-          ["अपलोड", "PDF, इमेज या समर्थित दस्तावेज़ फाइल भेजें।"],
-          ["जाँचें", "पुष्टि करने से पहले बदली हुई प्रिंट-तैयार फाइल और कीमत देखें।"],
-          ["प्राप्त करें", "सिस्टम शुरू होने पर भुगतान पूरा करें और दुकान से ऑर्डर लें।"],
-          ["ट्रैक करें", "ऑर्डर अपडेट और प्राप्ति की पुष्टि की प्रस्तावित सुविधा।"]
+          ["अपलोड", "PDF, JPG या PNG फाइल अपलोड करें (अधिकतम 15 MB)."],
+          ["जाँचें", "दस्तावेज़ पूर्वावलोकन और अनुमानित कीमत की जाँच करें।"],
+          ["भुगतान और पुष्टि", "PhonePe / UPI से भुगतान करें और UTR संदर्भ दर्ज करें।"],
+          ["ट्रैक करें", "ऑर्डर की स्थिति ट्रैक करें और दुकान से प्राप्त करें।"]
         ]
       }
     }
@@ -755,7 +755,8 @@ document.addEventListener("DOMContentLoaded", () => {
         "gallery.html": t.footerQuick[3],
         "contact.html": t.footerQuick[4],
         "print-online.html": t.footerQuick[5],
-        "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+        "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order",
+        "policies.html": language === "mr" ? "नेहमीचे प्रश्न आणि धोरणे" : language === "hi" ? "प्रश्न और नीतियाँ" : "FAQs & Policies"
       };
       $$("a", footerGroups[0]).forEach(link => {
         const href = link.getAttribute("href");
@@ -786,7 +787,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const d = t.about;
 
       put(".about-content > .section-label", d.label);
-      put(".about-content > h2", d.title);
+      put(".about-content > h1, .about-content > h2", d.title);
       setList(".about-content > p", d.p);
       put(".about-content > .text-link", d.link);
 
@@ -832,7 +833,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const d = t.gallery;
 
       put(".section-heading .section-label", d.label);
-      put(".section-heading h2", d.title);
+      put(".section-heading h1, .section-heading h2", d.title);
       put(".section-heading > p", d.desc);
 
       if (!$(".gallery-real-grid")) {
@@ -853,7 +854,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const d = t.services;
 
       put(".services-section .section-label", d.label);
-      put(".services-section .section-heading h2", d.title);
+      put(".services-section .section-heading h1, .services-section .section-heading h2", d.title);
       put(".services-section .section-heading > p", d.desc);
 
       $$(".service-card").forEach((card, i) => {
@@ -876,7 +877,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const d = t.contact;
 
       put(".contact-heading .section-label", d.label);
-      put(".contact-heading h2", d.title);
+      put(".contact-heading h1, .contact-heading h2", d.title);
       put(".contact-heading > p", d.desc);
 
       $$(".contact-card").forEach((card, i) => {
@@ -1115,7 +1116,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const d = dict[lang] || {};
       text(".print-section .print-content .section-label", d.heroLabel);
-      html(".print-section .print-content h2", d.heroH2);
+      html(".print-section .print-content h1, .print-section .print-content h2", d.heroH2);
       text(".print-section .print-content > p:not(.print-note)", d.heroP);
       list(".print-features p", d.heroSteps);
       text(".print-section .btn-light", d.heroBtn);
@@ -1129,6 +1130,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const keys = (dict.mr.texts || []).map(([s]) => s);
       keys.forEach((sel, idx) => {
+        if (sel === "#sendOrderButton" && document.querySelector("#sendOrderButton")?.dataset.authLocked === "true") return;
         const val = d.texts && d.texts[idx] ? d.texts[idx][1] : null;
         text(sel, val);
       });
@@ -1233,6 +1235,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof updateWelcomeModalCopy === "function") {
       updateWelcomeModalCopy(language);
     }
+    try {
+      document.dispatchEvent(new CustomEvent("gkx-language-changed", { bubbles: true, detail: { language } }));
+    } catch (_) {}
   }
 
   const initialLanguage = getSavedLanguage();
@@ -1370,7 +1375,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "gallery.html",
     "contact.html",
     "print-online.html",
-    "track-order.html"
+    "track-order.html",
+    "policies.html"
   ]);
   const welcomeCopy = {
     en: {
@@ -1557,30 +1563,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initAuthNavAndWelcome();
 
-  // Non-blocking CMS announcement banner on public pages (falls back silently if empty/offline)
-  if (isHomePage && window.GURUKRUPA_CONFIG) {
-    const cfg = window.GURUKRUPA_CONFIG;
-    fetch(`${cfg.supabaseUrl}/rest/v1/announcements?select=title,message&is_active=eq.true&deleted_at=is.null&limit=1`, {
-      headers: { apikey: cfg.supabasePublishableKey }
-    })
-      .then(r => (r.ok ? r.json() : []))
-      .then(rows => {
-        if (!Array.isArray(rows) || !rows.length) return;
-        const item = rows[0];
-        const title = item.title?.en || "";
-        const msg = item.message?.en || "";
-        if (!title && !msg) return;
-        const bar = document.createElement("div");
-        bar.className = "cms-announcement-bar";
-        const strong = document.createElement("strong");
-        strong.textContent = title;
-        const span = document.createElement("span");
-        span.textContent = msg;
-        bar.append(strong, span);
-        document.body.insertBefore(bar, document.body.firstChild);
-      })
-      .catch(() => {});
-  }
+  // Shared numeric digit guard for public mobile inputs
+  document.querySelectorAll('input[name="mobile"], input#mobile, input#phone, input#customerPhone').forEach(input => {
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "").slice(0, 10);
+    });
+  });
 
 });
 

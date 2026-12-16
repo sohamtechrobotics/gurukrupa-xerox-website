@@ -81,6 +81,172 @@
     return new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
   }
 
+  function bindPasswordToggles(root = document) {
+    root.querySelectorAll('input[type="password"][data-pw-toggle]').forEach((input) => {
+      if (input.parentElement?.classList.contains("pw-toggle-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "pw-toggle-wrap";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pw-toggle-btn";
+      btn.textContent = "Show";
+      btn.setAttribute("aria-label", "Show password");
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "Hide" : "Show";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.setAttribute("aria-pressed", String(show));
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function bindPasswordStrength(inputId, meterId) {
+    const input = document.getElementById(inputId);
+    const meter = document.getElementById(meterId);
+    if (!input || !meter) return;
+    meter.innerHTML = `<div class="pw-strength-track"><div class="pw-strength-bar"></div></div><span class="pw-strength-label">Enter at least 8 characters</span>`;
+    const bar = meter.querySelector(".pw-strength-bar");
+    const label = meter.querySelector(".pw-strength-label");
+    input.addEventListener("input", () => {
+      const val = input.value || "";
+      if (!val) {
+        bar.style.width = "0%";
+        label.textContent = "Enter at least 8 characters";
+        return;
+      }
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
+      if (/\d/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const levels = [
+        { w: "25%", c: "#dc2626", t: "Weak — use 8+ chars with numbers & symbols" },
+        { w: "50%", c: "#ea580c", t: "Fair — add uppercase letters or symbols" },
+        { w: "75%", c: "#ca8a04", t: "Good password" },
+        { w: "100%", c: "#16a34a", t: "Strong password" },
+      ];
+      const lv = levels[Math.max(0, Math.min(3, score - 1))];
+      bar.style.width = lv.w;
+      bar.style.backgroundColor = lv.c;
+      label.textContent = lv.t;
+    });
+  }
+
+  const AUTH_I18N = {
+    en: {
+      eyebrow: "CUSTOMER PORTAL",
+      title: "Welcome back.",
+      subtitle: "Sign in to place Print Online orders, view your order history, and download receipts.",
+      emailLabel: "Email address",
+      passwordLabel: "Password",
+      forgotLink: "Forgot password?",
+      submitBtn: "Sign in securely ↗",
+      resendBtn: "Resend verification email",
+      noAccount: "New to Gurukrupa Xerox?",
+      createAccount: "Create customer account →",
+      regEyebrow: "NEW CUSTOMER ACCOUNT",
+      regTitle: "Create your account.",
+      regSubtitle: "Register once to submit Print Online orders, link past GKX/PAY orders, and track everything in one place.",
+      regSubmit: "Create account ↗",
+      alreadyAccount: "Already have an account?",
+      signInHere: "Sign in here →",
+      forgotEyebrow: "ACCOUNT RECOVERY",
+      forgotTitle: "Reset your password.",
+      forgotSubtitle: "Enter your registered email address and we'll send you a secure password reset link.",
+      sendResetBtn: "Send reset link ↗",
+      backToLogin: "Back to login →",
+      tabOverview: "Overview",
+      tabOrders: "My Orders",
+      tabLink: "Link Past Orders",
+      tabProfile: "My Profile",
+      tabAlerts: "Notifications",
+      signOutBtn: "Sign Out",
+    },
+    mr: {
+      eyebrow: "ग्राहक पोर्टल",
+      title: "पुन्हा स्वागत आहे.",
+      subtitle: "ऑनलाइन प्रिंट ऑर्डर देण्यासाठी, ऑर्डर इतिहास पाहण्यासाठी आणि पावती डाउनलोड करण्यासाठी साइन इन करा.",
+      emailLabel: "ईमेल पत्ता",
+      passwordLabel: "पासवर्ड",
+      forgotLink: "पासवर्ड विसरलात?",
+      submitBtn: "सुरक्षित साइन इन करा ↗",
+      resendBtn: "पडताळणी ईमेल पुन्हा पाठवा",
+      noAccount: "गुरुकृपा झेरॉक्सवर नवीन आहात?",
+      createAccount: "नवीन ग्राहक खाते तयार करा →",
+      regEyebrow: "नवीन ग्राहक खाते",
+      regTitle: "तुमचे खाते तयार करा.",
+      regSubtitle: "ऑनलाइन प्रिंट ऑर्डर्स देण्यासाठी आणि मागील GKX/PAY ऑर्डर्स जोडण्यासाठी एकदाच नोंदणी करा.",
+      regSubmit: "खाते तयार करा ↗",
+      alreadyAccount: "आधीच खाते आहे?",
+      signInHere: "येथे साइन इन करा →",
+      forgotEyebrow: "खाते पुनर्प्राप्ती",
+      forgotTitle: "तुमचा पासवर्ड रीसेट करा.",
+      forgotSubtitle: "तुमचा नोंदणीकृत ईमेल पत्ता प्रविष्ट करा, आम्ही सुरक्षित पासवर्ड रीसेट लिंक पाठवू.",
+      sendResetBtn: "रीसेट लिंक पाठवा ↗",
+      backToLogin: "लॉगिनवर परत जा →",
+      tabOverview: "सारांश",
+      tabOrders: "माझ्या ऑर्डर्स",
+      tabLink: "मागील ऑर्डर जोडा",
+      tabProfile: "माझी प्रोफाइल",
+      tabAlerts: "सूचना",
+      signOutBtn: "साइन आउट",
+    },
+    hi: {
+      eyebrow: "ग्राहक पोर्टल",
+      title: "वापसी पर स्वागत है।",
+      subtitle: "ऑनलाइन प्रिंट ऑर्डर देने, ऑर्डर इतिहास देखने और रसीद डाउनलोड करने के लिए साइन इन करें।",
+      emailLabel: "ईमेल पता",
+      passwordLabel: "पासवर्ड",
+      forgotLink: "पासवर्ड भूल गए?",
+      submitBtn: "सुरक्षित साइन इन करें ↗",
+      resendBtn: "सत्यापन ईमेल पुनः भेजें",
+      noAccount: "गुरुकृपा ज़ेरॉक्स पर नए हैं?",
+      createAccount: "नया ग्राहक खाता बनाएँ →",
+      regEyebrow: "नया ग्राहक खाता",
+      regTitle: "अपना खाता बनाएँ।",
+      regSubtitle: "ऑनलाइन प्रिंट ऑर्डर देने और पुराने GKX/PAY ऑर्डर लिंक करने के लिए एक बार पंजीकरण करें।",
+      regSubmit: "खाता बनाएँ ↗",
+      alreadyAccount: "क्या पहले से खाता है?",
+      signInHere: "यहाँ साइन इन करें →",
+      forgotEyebrow: "खाता पुनर्प्राप्ति",
+      forgotTitle: "अपना पासवर्ड रीसेट करें।",
+      forgotSubtitle: "अपना पंजीकृत ईमेल दर्ज करें और हम आपको सुरक्षित पासवर्ड रीसेट लिंक भेजेंगे।",
+      sendResetBtn: "रीसेट लिंक भेजें ↗",
+      backToLogin: "लॉगिन पर वापस जाएँ →",
+      tabOverview: "अवलोकन",
+      tabOrders: "मेरे ऑर्डर",
+      tabLink: "पुराने ऑर्डर जोड़ें",
+      tabProfile: "मेरी प्रोफाइल",
+      tabAlerts: "सूचनाएँ",
+      signOutBtn: "साइन आउट",
+    },
+  };
+
+  function applyAuthI18n(lang) {
+    const dict = AUTH_I18N[lang] || AUTH_I18N.en;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key && dict[key]) el.textContent = dict[key];
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindPasswordToggles(document);
+    try {
+      const saved = localStorage.getItem("gurukrupa-language") || "en";
+      applyAuthI18n(saved);
+    } catch (_) {}
+  });
+  document.addEventListener("gkx-language-changed", (e) => {
+    applyAuthI18n(e?.detail?.language || "en");
+  });
+
   window.GKXAuth = {
     SUPABASE_URL,
     SUPABASE_KEY,
@@ -91,5 +257,8 @@
     escapeHtml,
     formatMoney,
     formatDate,
+    bindPasswordToggles,
+    bindPasswordStrength,
+    applyAuthI18n,
   };
 })();

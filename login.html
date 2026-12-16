@@ -13,11 +13,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.1">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js" defer></script>
-  <script src="script.js?v=2.0.1" defer></script>
+  <script src="auth.js?v=3.0.0" defer></script>
+  <script src="script.js?v=3.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -59,7 +59,7 @@
 
         <div class="setting-group">
           <label for="loginPassword" data-i18n="passwordLabel">Password</label>
-          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" data-pw-toggle required>
         </div>
 
         <div class="auth-row-links">
@@ -98,6 +98,7 @@
         <a href="about.html">About Us</a>
         <a href="gallery.html">Gallery</a>
         <a href="contact.html">Contact</a>
+        <a href="policies.html">FAQs &amp; Policies</a>
       </div>
       <div class="footer-links">
         <strong>OUR SERVICES</strong>

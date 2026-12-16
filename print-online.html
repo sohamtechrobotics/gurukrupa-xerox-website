@@ -14,18 +14,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=2.0.1">
+  <meta property="og:title" content="Print Online | Gurukrupa Xerox & Soham Multiservices">
+  <meta property="og:description" content="Upload documents, preview print settings, and submit your Print Online order for collection at Gurukrupa Xerox, New Bhokardan.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js" defer></script>
-  <script src="script.js?v=2.0.1" defer></script>
+  <script src="auth.js?v=3.0.0" defer></script>
+  <script src="cms-renderer.js?v=3.0.0" defer></script>
+  <script src="script.js?v=3.0.0" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
 <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
 <link rel="apple-touch-icon" href="assets/gurukrupa-favicon.png?v=2">
-  <style>
-    .brand-logo-image{object-fit:cover;display:block;flex:0 0 auto;padding:0;border:1px solid #c99a43;background:#071a33;border-radius:13px;box-shadow:0 5px 15px rgba(7,26,51,.2)}
-  </style>
 <script>
 try { document.documentElement.setAttribute('data-theme', localStorage.getItem('gurukrupa-theme') || 'light'); } catch(e) {}
 </script>
@@ -49,7 +50,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       </span>
     </a>
 
-    <nav class="nav-links" id="navLinks">
+    <nav class="nav-links" id="navLinks" aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="services.html">Services</a>
       <a href="print-online.html" aria-current="page">Print Online</a>
@@ -82,7 +83,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
     <div class="print-content">
       <span class="section-label">A MORE CONVENIENT WAY TO PRINT</span>
 
-      <h2>Print smarter.<br><span>Collect locally.</span></h2>
+      <h1 class="print-hero-h1">Print smarter.<br><span>Collect locally.</span></h1>
 
       <p>
         Prepare your documents online and get them printed at
@@ -141,7 +142,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
 
       <div class="upload-panel">
 
-        <label class="upload-dropzone" for="documentInput" id="dropzone">
+        <label class="upload-dropzone" for="documentInput" id="dropzone" tabindex="0" role="button" aria-label="Choose documents to upload (PDF, JPG or PNG)">
           <span class="upload-icon">↑</span>
           <strong>Choose documents</strong>
           <span>Click here or drag and drop your files</span>
@@ -233,7 +234,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
         <div class="setting-group"><label for="pageRanges">Custom page ranges (optional)</label><input type="text" id="pageRanges" placeholder="Example: 1-10, 12, 14-16" maxlength="500" autocomplete="off"><small id="pageRangeHelp">Leave blank to print all pages. Ranges apply to the combined document page order.</small></div>
         <div class="setting-group"><label for="orientation">Orientation</label><select id="orientation"><option value="auto">Auto (use document orientation)</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
         <div class="setting-input-grid">
-          <div class="setting-group"><label for="pageCount">Total uploaded pages</label><input type="number" id="pageCount" min="1" max="10000" value="0" readonly aria-describedby="pageCountHelp"><small>Counted from selected PDFs and images.</small></div>
+          <div class="setting-group"><label for="pageCount">Total uploaded pages</label><input type="number" id="pageCount" min="1" max="10000" value="0" readonly aria-describedby="pageCountHelp"><small id="pageCountHelp">Counted from selected PDFs and images.</small></div>
           <div class="setting-group"><label for="copyCount">Number of copies</label><input type="number" id="copyCount" min="1" max="500" value="1" inputmode="numeric"></div>
         </div>
         <p class="settings-hint">Sheets are calculated using selected pages ÷ (pages per sheet × sides per sheet), rounded up. Long-edge and short-edge duplex use the same sheet count; they differ in the flip direction.</p>
@@ -455,9 +456,11 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
         <a href="index.html">Home</a>
         <a href="services.html">Services</a>
         <a href="print-online.html">Print Online</a>
+        <a href="track-order.html">Track Order</a>
         <a href="about.html">About Us</a>
         <a href="gallery.html">Gallery</a>
         <a href="contact.html">Contact</a>
+        <a href="policies.html">FAQs &amp; Policies</a>
 
       </div>
 
@@ -634,6 +637,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       ["dragenter","dragover"].forEach(name=>dropzone.addEventListener(name,event=>{event.preventDefault();dropzone.classList.add("drag-active");}));
       ["dragleave","drop"].forEach(name=>dropzone.addEventListener(name,event=>{event.preventDefault();dropzone.classList.remove("drag-active");}));
       dropzone.addEventListener("drop",event=>addFiles(event.dataTransfer.files));
+      dropzone.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();input.click();}});
       window.addEventListener("beforeunload",releasePreview);
       renderFiles();
     })();
