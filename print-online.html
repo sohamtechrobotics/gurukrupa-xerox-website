@@ -14,9 +14,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=dark-contrast-20261110-3">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
   <script src="config.js"></script>
-  <script src="script.js?v=theme-spacing-final-20261110" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js" defer></script>
+  <script src="script.js?v=2.0.0" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
 <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
@@ -74,6 +76,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
 
 
   <!-- PAGE HERO -->
+  <main>
   <section class="print-section">
     <div class="print-content">
       <span class="section-label">A MORE CONVENIENT WAY TO PRINT</span>
@@ -294,6 +297,18 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       <div class="customer-details-card">
         <span class="section-label">CUSTOMER DETAILS</span>
         <h3>Who should we contact?</h3>
+        <div id="printAuthGate" class="print-auth-gate hidden" role="region" aria-live="polite">
+          <strong>Sign in required before placing an order</strong>
+          <p>Create a free account or sign in so your order, payment verification, and receipts stay safely linked to you.</p>
+          <div class="print-auth-gate-actions">
+            <a href="login.html?redirect=print-online.html" class="btn-primary">Sign in to continue ↗</a>
+            <a href="register.html?redirect=print-online.html" class="dash-btn-outline">Create account</a>
+          </div>
+        </div>
+        <div id="printSignedInBanner" class="print-signed-in-banner hidden">
+          <span>Signed in as <strong id="signedInEmailLabel"></strong></span>
+          <a href="dashboard.html">My Dashboard →</a>
+        </div>
         <form id="orderReviewForm">
           <div class="setting-group">
             <label for="customerName">Your name</label>
@@ -346,6 +361,16 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
             </label>
           </section>
 
+          <label class="phonepe-confirm-row" for="whatsappOptIn" style="margin-bottom:14px;">
+            <input type="checkbox" id="whatsappOptIn">
+            <span>Send order status updates on WhatsApp when available.</span>
+          </label>
+
+          <div id="uploadProgressWrap" class="upload-progress-wrap hidden">
+            <div class="upload-progress-head"><span id="uploadProgressLabel">Uploading documents…</span><strong id="uploadProgressPct">0%</strong></div>
+            <div class="upload-progress-track"><div id="uploadProgressFill" class="upload-progress-fill" style="width:0%"></div></div>
+          </div>
+
           <button type="submit" class="order-whatsapp-button" id="sendOrderButton">
             Submit for payment verification <span>↗</span>
           </button>
@@ -397,7 +422,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       </div>
     </div>
   </section>
-
+  </main>
 
   <!-- FOOTER -->
   <footer class="footer">
@@ -723,6 +748,65 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       const $ = id => document.getElementById(id);
       const money = n => "₹" + Number(n).toLocaleString("en-IN");
       const message = $("orderFormMessage"), button = $("sendOrderButton");
+      let isSubmitting = false;
+      let activeAuth = null;
+
+      // Apply reorder preferences if coming from Customer Dashboard
+      try {
+        const rawPrefs = sessionStorage.getItem("gkx-reorder-prefs");
+        if (rawPrefs) {
+          const prefs = JSON.parse(rawPrefs);
+          if (prefs.printMode) $("printMode").value = prefs.printMode;
+          if (prefs.pagesPerSheet) $("pagesPerSheet").value = String(prefs.pagesPerSheet);
+          if (prefs.duplexMode) $("duplexMode").value = prefs.duplexMode;
+          if (prefs.orientation) $("orientation").value = prefs.orientation;
+          if (prefs.copyCount) $("copyCount").value = String(prefs.copyCount);
+          sessionStorage.removeItem("gkx-reorder-prefs");
+          $("printMode").dispatchEvent(new Event("change"));
+        }
+      } catch (_) {}
+
+      // Enforce customer authentication status & prefill profile
+      document.addEventListener("DOMContentLoaded", async () => {
+        if (!window.GKXAuth) return;
+        try {
+          activeAuth = await window.GKXAuth.getActiveSession();
+          const gate = $("printAuthGate");
+          const signedBanner = $("printSignedInBanner");
+          if (!activeAuth) {
+            gate?.classList.remove("hidden");
+            signedBanner?.classList.add("hidden");
+            button.textContent = "Sign in to submit order ↗";
+          } else {
+            gate?.classList.add("hidden");
+            signedBanner?.classList.remove("hidden");
+            $("signedInEmailLabel").textContent = activeAuth.user.email || "";
+            const prof = await window.GKXAuth.ensureCustomerProfile(activeAuth.user).catch(() => null);
+            if (prof) {
+              if (!$("customerName").value) $("customerName").value = prof.full_name || "";
+              if (!$("customerPhone").value) $("customerPhone").value = prof.phone || "";
+              if ($("whatsappOptIn")) $("whatsappOptIn").checked = Boolean(prof.whatsapp_opt_in);
+            }
+          }
+        } catch (_) {}
+      });
+
+      function uploadWithProgress(signedUrl, file, onProgress) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("PUT", signedUrl, true);
+          xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+          xhr.upload.onprogress = e => {
+            if (e.lengthComputable) onProgress(e.loaded / e.total);
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve();
+            else reject(new Error(`Upload failed for ${file.name} (HTTP ${xhr.status}).`));
+          };
+          xhr.onerror = () => reject(new Error(`Network error while uploading ${file.name}.`));
+          xhr.send(file);
+        });
+      }
       function readableError(value, fallback = "Something went wrong. Please try again.") {
         if (typeof value === "string" && value.trim()) return value.trim();
         if (value instanceof Error && value.message) return value.message;
@@ -758,42 +842,113 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       window.addEventListener("printfileschanged", refreshReview);
       form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (isSubmitting) return;
+        if (!activeAuth && window.GKXAuth) {
+          activeAuth = await window.GKXAuth.getActiveSession().catch(() => null);
+        }
+        if (!activeAuth) {
+          location.href = "login.html?redirect=print-online.html";
+          return;
+        }
         const files = window.getSelectedPrintFiles ? window.getSelectedPrintFiles() : [];
         if (!files.length) { message.textContent="Please select at least one document in Stage 1 before submitting."; message.className="order-form-message error"; return; }
         if (!form.reportValidity()) return;
         const order = window.getAdvancedPrintOrder ? window.getAdvancedPrintOrder() : null;
         if (!order || order.error || order.selectedPages < 1 || Number($("pageCount").value) < 1) { message.textContent = order?.error || "Please wait for the page count to finish and check your page range."; message.className="order-form-message error"; return; }
-        const fd = new FormData();
-        fd.append("customerName", $("customerName").value.trim());
-        fd.append("customerPhone", $("customerPhone").value.trim());
-        fd.append("printMode", $("printMode").value);
-        fd.append("printSides", order.duplex === "single" ? "single" : "double");
-        fd.append("pageCount", String(order.totalPages));
-        fd.append("selectedPageCount", String(order.selectedPages));
-        fd.append("pageRanges", order.pageRanges);
-        fd.append("pagesPerSheet", String(order.pagesPerSheet));
-        fd.append("duplexMode", order.duplex);
-        fd.append("orientation", order.orientation);
-        fd.append("copyCount", String(order.copies));
-        fd.append("utrReference", $("utrReference").value.trim());
-        files.forEach(file => fd.append("files", file, file.name));
-        button.disabled=true; button.textContent="Uploading documents…";
-        message.textContent="Uploading your documents and submitting your payment request. Please keep this page open."; message.className="order-form-message";
+
+        isSubmitting = true;
+        button.disabled = true;
+        button.textContent = "Preparing secure upload…";
+        message.textContent = "Uploading your documents directly to private storage. Please keep this page open.";
+        message.className = "order-form-message";
+
+        const progWrap = $("uploadProgressWrap");
+        const progFill = $("uploadProgressFill");
+        const progPct = $("uploadProgressPct");
+        const progLabel = $("uploadProgressLabel");
+        if (progWrap) { progWrap.classList.remove("hidden"); progFill.style.width = "0%"; progPct.textContent = "0%"; }
+
         try {
           const cfg = window.GURUKRUPA_CONFIG || {};
-          const response = await fetch(`${cfg.supabaseUrl || "https://fnsueklwnlndbismlwda.supabase.co"}/functions/v1/submit-payment-request`, { method:"POST", headers:{ "apikey": cfg.supabasePublishableKey || "sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7" }, body:fd });
+          const baseUrl = cfg.supabaseUrl || "https://fnsueklwnlndbismlwda.supabase.co";
+          const apiKey = cfg.supabasePublishableKey || "sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7";
+          const authToken = activeAuth.session.access_token;
+
+          // Step 1: Request signed Storage upload URLs
+          const urlRes = await fetch(`${baseUrl}/functions/v1/create-upload-urls`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: apiKey, Authorization: `Bearer ${authToken}` },
+            body: JSON.stringify({ files: files.map(f => ({ name: f.name, size: f.size, type: f.type })) }),
+          });
+          const urlData = await urlRes.json().catch(() => ({}));
+          if (!urlRes.ok || !urlData.success || !Array.isArray(urlData.uploads)) {
+            throw new Error(readableError(urlData.error ?? urlData, "Could not prepare document upload."));
+          }
+
+          // Step 2: Upload each file directly to private Storage with progress
+          button.textContent = "Uploading documents…";
+          const uploadedFiles = [];
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const target = urlData.uploads[i];
+            if (progLabel) progLabel.textContent = `Uploading ${i + 1} of ${files.length}: ${file.name}`;
+            await uploadWithProgress(target.signedUrl, file, ratio => {
+              const overall = Math.round(((i + ratio) / files.length) * 100);
+              if (progFill) progFill.style.width = `${overall}%`;
+              if (progPct) progPct.textContent = `${overall}%`;
+            });
+            uploadedFiles.push({ name: target.name, path: target.path, size: target.size, type: target.type });
+          }
+
+          // Step 3: Submit verified payment request metadata (server recalculates price)
+          button.textContent = "Submitting order…";
+          if (progLabel) progLabel.textContent = "Finalizing order submission…";
+          const response = await fetch(`${baseUrl}/functions/v1/submit-payment-request`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: apiKey, Authorization: `Bearer ${authToken}` },
+            body: JSON.stringify({
+              customerName: $("customerName").value.trim(),
+              customerPhone: $("customerPhone").value.trim(),
+              printMode: $("printMode").value,
+              printSides: order.duplex === "single" ? "single" : "double",
+              pageCount: order.totalPages,
+              selectedPageCount: order.selectedPages,
+              pageRanges: order.pageRanges,
+              pagesPerSheet: order.pagesPerSheet,
+              duplexMode: order.duplex,
+              orientation: order.orientation,
+              copyCount: order.copies,
+              utrReference: $("utrReference").value.trim(),
+              whatsappOptIn: Boolean($("whatsappOptIn")?.checked),
+              uploadedFiles,
+            }),
+          });
           const result = await response.json().catch(()=>({}));
           if (!response.ok || !result.success) throw new Error(readableError(result.error ?? result, `Your order could not be submitted (HTTP ${response.status}). Please try again.`));
+
           message.textContent=`Payment request submitted! Reference ID: ${result.requestId}. Amount: ${money(result.estimatedTotal)}. ${result.totalSheets} physical sheet(s). Your request is pending manual payment verification.`;
           const trackingLink = document.createElement("a");
           trackingLink.href = "track-order.html";
           trackingLink.textContent = "Track your order status →";
           trackingLink.className = "order-tracking-success-link";
-          trackingLink.style.cssText = "display:inline-block;margin-top:12px;color:#9a702b;font-weight:800;text-decoration:underline;";
+          trackingLink.style.cssText = "display:inline-block;margin-top:12px;margin-right:16px;color:#9a702b;font-weight:800;text-decoration:underline;";
+          const dashLink = document.createElement("a");
+          dashLink.href = "dashboard.html";
+          dashLink.textContent = "Open Customer Dashboard →";
+          dashLink.style.cssText = "display:inline-block;margin-top:12px;color:#9a702b;font-weight:800;text-decoration:underline;";
           message.appendChild(document.createElement("br"));
           message.appendChild(trackingLink);
-          message.className="order-form-message success"; form.reset(); $("clearFiles").click(); button.disabled=false; button.innerHTML='Submit for payment verification <span>↗</span>';
-        } catch (error) { message.textContent=readableError(error,"Your order could not be submitted. Please try again."); message.className="order-form-message error"; button.disabled=false; button.innerHTML='Submit for payment verification <span>↗</span>'; }
+          message.appendChild(dashLink);
+          message.className="order-form-message success"; form.reset(); $("clearFiles").click();
+        } catch (error) {
+          message.textContent=readableError(error,"Your order could not be submitted. Please try again.");
+          message.className="order-form-message error";
+        } finally {
+          isSubmitting = false;
+          if (progWrap) progWrap.classList.add("hidden");
+          button.disabled=false;
+          button.innerHTML='Submit for payment verification <span>↗</span>';
+        }
       });
       refreshReview();
     })();

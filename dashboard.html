@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a33">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Customer Dashboard | Gurukrupa Xerox & Soham Multiservices</title>
+  <meta name="description" content="Manage your Gurukrupa Xerox print orders, payment receipts, linked history, and account settings.">
+  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+  <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
+  <link rel="apple-touch-icon" href="assets/gurukrupa-favicon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js" defer></script>
+  <script src="script.js?v=2.0.0" defer></script>
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="navbar">
+    <a href="index.html" class="brand" aria-label="Gurukrupa Xerox and Soham Multiservices home">
+      <img src="assets/gurukrupa-favicon.png" alt="Gurukrupa Xerox & Soham Multiservices" class="brand-logo brand-logo-image" width="52" height="52">
+      <span class="brand-text"><strong>GURUKRUPA XEROX</strong><span>& SOHAM MULTISERVICES</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="services.html">Services</a>
+      <a href="about.html">About</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="contact.html">Contact</a>
+      <a href="print-online.html">Print Online</a>
+      <a href="track-order.html">Track Order</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
+      <a href="print-online.html" class="nav-print">Print Online <span>↗</span></a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="dash-main">
+    <div class="dash-loading" id="dashLoading">
+      <div class="dash-card"><p>Checking your session…</p></div>
+    </div>
+
+    <div class="dash-shell hidden" id="dashShell">
+      <section class="dash-hero">
+        <div>
+          <span class="section-label">CUSTOMER DASHBOARD</span>
+          <h1 id="dashWelcome">Welcome back</h1>
+          <p id="dashSubtitle">Manage your online print orders, receipts, and account preferences.</p>
+        </div>
+        <div class="dash-hero-actions">
+          <a href="print-online.html" class="btn-primary">New Print Order ↗</a>
+          <button type="button" class="dash-btn-outline" id="dashLogoutBtn">Sign out</button>
+        </div>
+      </section>
+
+      <nav class="dash-tabs" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="dash-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button type="button" class="dash-tab" data-tab="orders" role="tab" aria-selected="false">My Orders</button>
+        <button type="button" class="dash-tab" data-tab="link" role="tab" aria-selected="false">Link Past Orders</button>
+        <button type="button" class="dash-tab" data-tab="profile" role="tab" aria-selected="false">My Profile</button>
+        <button type="button" class="dash-tab" data-tab="notifications" role="tab" aria-selected="false">Notifications &amp; Help</button>
+      </nav>
+
+      <!-- TAB: OVERVIEW -->
+      <section class="dash-panel" id="tab-overview">
+        <div class="dash-stats">
+          <div class="dash-stat-card"><span>Total Orders</span><strong id="statTotal">0</strong><small>Linked to your account</small></div>
+          <div class="dash-stat-card"><span>Active Orders</span><strong id="statActive">0</strong><small>Received, printing, or ready</small></div>
+          <div class="dash-stat-card"><span>Completed</span><strong id="statCompleted">0</strong><small>Collected print jobs</small></div>
+          <div class="dash-stat-card"><span>Pending Verification</span><strong id="statPending">0</strong><small>Awaiting payment check</small></div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <h2>Recent Activity</h2>
+            <button type="button" class="dash-link-btn" data-jump-tab="orders">View all orders →</button>
+          </div>
+          <div id="recentActivityList" class="dash-list"><p class="dash-empty">No recent activity yet.</p></div>
+        </div>
+      </section>
+
+      <!-- TAB: MY ORDERS -->
+      <section class="dash-panel hidden" id="tab-orders">
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <h2>My Print Orders &amp; Payment Requests</h2>
+            <input type="search" id="orderSearchInput" class="dash-search" placeholder="Search GKX / PAY reference">
+          </div>
+          <div id="ordersContainer" class="dash-orders-grid">
+            <p class="dash-empty">No orders found yet. Place your first order in Print Online or link a past GKX/PAY order.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: LINK PAST ORDERS -->
+      <section class="dash-panel hidden" id="tab-link">
+        <div class="dash-two-col">
+          <div class="dash-card">
+            <span class="section-label">STEP 1 — MOBILE VERIFICATION</span>
+            <h2>Verify your mobile number</h2>
+            <p class="dash-muted">Mobile OTP verification is required before linking past guest GKX or PAY orders to your account.</p>
+            <div class="dash-verify-badge" id="phoneStatusBadge">Checking status…</div>
+            <form id="otpRequestForm" class="dash-form">
+              <div class="setting-group">
+                <label for="otpPhoneInput">10-digit mobile number</label>
+                <input id="otpPhoneInput" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
+              </div>
+              <button type="submit" class="auth-submit" id="sendOtpBtn">Send verification OTP</button>
+            </form>
+            <form id="otpVerifyForm" class="dash-form hidden" style="margin-top:16px">
+              <div class="setting-group">
+                <label for="otpCodeInput">Enter 6-digit OTP</label>
+                <input id="otpCodeInput" type="text" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="6-digit code" required>
+              </div>
+              <button type="submit" class="auth-submit" id="verifyOtpBtn">Verify OTP ✓</button>
+            </form>
+            <p class="auth-message" id="otpMessage" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="dash-card">
+            <span class="section-label">STEP 2 — LINK EXISTING ORDER</span>
+            <h2>Link a past GKX / PAY order</h2>
+            <p class="dash-muted">Enter the exact order reference (`GKX-...` or `PAY-...`) created with your verified mobile number. Only unlinked matching orders are claimed.</p>
+            <form id="linkOrderForm" class="dash-form">
+              <div class="setting-group">
+                <label for="linkReferenceInput">Order or payment request reference</label>
+                <input id="linkReferenceInput" type="text" placeholder="Example: GKX-20261110-000002" minlength="6" maxlength="40" required>
+              </div>
+              <button type="submit" class="auth-submit" id="linkOrderBtn">Link order to my account →</button>
+            </form>
+            <p class="auth-message" id="linkOrderMessage" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MY PROFILE -->
+      <section class="dash-panel hidden" id="tab-profile">
+        <div class="dash-two-col">
+          <div class="dash-card">
+            <span class="section-label">PERSONAL DETAILS</span>
+            <h2>My Profile</h2>
+            <form id="profileForm" class="dash-form">
+              <div class="setting-group">
+                <label for="profName">Full name</label>
+                <input id="profName" type="text" minlength="2" maxlength="100" required>
+              </div>
+              <div class="setting-group">
+                <label for="profEmail">Email address</label>
+                <input id="profEmail" type="email" readonly>
+              </div>
+              <div class="setting-group">
+                <label for="profPhone">Mobile number</label>
+                <input id="profPhone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
+                <small>Changing your mobile number resets your verified mobile badge until re-verified.</small>
+              </div>
+              <label class="phonepe-confirm-row" for="profWhatsapp" style="margin:8px 0 18px">
+                <input type="checkbox" id="profWhatsapp">
+                <span>Receive WhatsApp order &amp; collection notifications (when enabled).</span>
+              </label>
+              <button type="submit" class="auth-submit" id="saveProfileBtn">Save profile changes</button>
+            </form>
+            <p class="auth-message" id="profileMessage" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="dash-card">
+            <span class="section-label">ACCOUNT SECURITY</span>
+            <h2>Change Password</h2>
+            <form id="changePasswordForm" class="dash-form">
+              <div class="setting-group">
+                <label for="dashNewPw">New password (minimum 8 characters)</label>
+                <input id="dashNewPw" type="password" minlength="8" maxlength="72" required>
+              </div>
+              <div class="setting-group">
+                <label for="dashConfirmPw">Confirm new password</label>
+                <input id="dashConfirmPw" type="password" minlength="8" maxlength="72" required>
+              </div>
+              <button type="submit" class="auth-submit" id="savePwBtn">Update password</button>
+            </form>
+            <p class="auth-message" id="pwMessage" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: NOTIFICATIONS & HELP -->
+      <section class="dash-panel hidden" id="tab-notifications">
+        <div class="dash-two-col">
+          <div class="dash-card">
+            <h2>Notifications</h2>
+            <div id="notificationsList" class="dash-list"><p class="dash-empty">No notifications yet.</p></div>
+          </div>
+          <div class="dash-card">
+            <h2>Shop Support &amp; Collection</h2>
+            <p class="dash-muted">Need help with a print order, payment UTR, or mobile verification?</p>
+            <div class="collection-note" style="margin-top:16px">
+              <strong>Gurukrupa Xerox &amp; Soham Multiservices</strong>
+              <p>Plot No. 48, Balaji Nagar, New Bhokardan,<br>Bhokardan, Jalna, Maharashtra – 431114</p>
+            </div>
+            <div class="dash-support-links">
+              <a href="tel:+919890715138" class="dash-btn-outline">Call +91 77450 62299</a>
+              <a href="https://wa.me/919890715138" target="_blank" rel="noopener noreferrer" class="dash-btn-outline">Chat on WhatsApp ↗</a>
+              <a href="track-order.html" class="dash-btn-outline">Public Order Tracker</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ORDER DETAILS / RECEIPT MODAL -->
+  <div class="dash-modal hidden" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalOrderTitle">
+    <div class="dash-modal-card">
+      <div class="dash-modal-head">
+        <div>
+          <span class="section-label" id="modalOrderType">PRINT ORDER</span>
+          <h2 id="modalOrderTitle">Order Details</h2>
+        </div>
+        <button type="button" class="dash-close-btn" id="closeModalBtn" aria-label="Close details">✕</button>
+      </div>
+      <div id="modalOrderBody"></div>
+      <div class="dash-modal-foot">
+        <button type="button" class="dash-btn-outline" id="modalPrintReceiptBtn">Print / Save Receipt</button>
+        <button type="button" class="btn-primary" id="modalReorderBtn">Reorder Settings ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a href="index.html" class="brand">
+          <img class="brand-logo brand-logo-image" src="assets/gurukrupa-favicon.png" alt="Gurukrupa Xerox logo" width="52" height="52">
+          <div class="brand-text"><strong>GURUKRUPA</strong><span>XEROX & MULTISERVICES</span></div>
+        </a>
+        <p>Every Service. One Place. Your trusted local multiservice centre.</p>
+      </div>
+      <div class="footer-links">
+        <strong>QUICK LINKS</strong>
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="print-online.html">Print Online</a>
+        <a href="track-order.html">Track Order</a>
+        <a href="about.html">About Us</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-links">
+        <strong>OUR SERVICES</strong>
+        <a href="services.html">Xerox & Printing</a>
+        <a href="services.html">Online Form Filling</a>
+        <a href="services.html">Income Tax Work</a>
+        <a href="services.html">Government Services</a>
+        <a href="services.html">Data Entry</a>
+      </div>
+      <div class="footer-contact">
+        <strong>GET IN TOUCH</strong>
+        <p>Plot No. 48, Balaji Nagar,<br>New Bhokardan, Maharashtra – 431114</p>
+        <a href="tel:+919890715138">+91 77450 62299</a>
+        <a href="mailto:narayan.katore9@gmail.com">narayan.katore9@gmail.com</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="currentYear">2026</span> Gurukrupa Xerox And Soham Multiservices. All rights reserved.</span>
+      <span>Every Service. One Place.</span>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const { getClient, getActiveSession, ensureCustomerProfile, escapeHtml, formatMoney, formatDate, SUPABASE_URL, SUPABASE_KEY } = window.GKXAuth;
+      const client = getClient();
+      const active = await getActiveSession();
+      if (!active) {
+        location.replace("login.html?redirect=dashboard.html");
+        return;
+      }
+
+      const { session, user } = active;
+      let profile = null;
+      let orders = [];
+      let requests = [];
+      let notifications = [];
+      let activeModalItem = null;
+
+      try {
+        profile = await ensureCustomerProfile(user);
+      } catch (e) {
+        console.error("Profile setup note:", e);
+      }
+
+      document.getElementById("dashLoading").classList.add("hidden");
+      document.getElementById("dashShell").classList.remove("hidden");
+
+      const displayName = profile?.full_name || user.user_metadata?.full_name || user.email;
+      document.getElementById("dashWelcome").textContent = `Welcome, ${displayName}`;
+
+      // Tabs navigation
+      function switchTab(tabId) {
+        document.querySelectorAll(".dash-tab").forEach(btn => {
+          const isMatch = btn.dataset.tab === tabId;
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-selected", String(isMatch));
+        });
+        document.querySelectorAll(".dash-panel").forEach(panel => {
+          panel.classList.toggle("hidden", panel.id !== `tab-${tabId}`);
+        });
+      }
+      document.querySelectorAll(".dash-tab").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll("[data-jump-tab]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.jumpTab)));
+
+      function renderProfileUI() {
+        const verified = Boolean(profile?.phone_verified_at);
+        const badge = document.getElementById("phoneStatusBadge");
+        badge.textContent = verified ? `✓ Mobile verified (${profile.phone})` : "● Mobile not yet verified via OTP";
+        badge.className = "dash-verify-badge " + (verified ? "verified" : "unverified");
+        document.getElementById("otpPhoneInput").value = profile?.phone || "";
+        document.getElementById("profName").value = profile?.full_name || user.user_metadata?.full_name || "";
+        document.getElementById("profEmail").value = user.email || "";
+        document.getElementById("profPhone").value = profile?.phone || "";
+        document.getElementById("profWhatsapp").checked = Boolean(profile?.whatsapp_opt_in);
+      }
+
+      async function loadAllData() {
+        const [ordRes, reqRes, notifRes] = await Promise.all([
+          client.from("print_orders").select("*").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(100),
+          client.from("print_order_requests").select("*").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(100),
+          client.from("notification_logs").select("*").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(50),
+        ]);
+        orders = ordRes.data || [];
+        requests = reqRes.data || [];
+        notifications = notifRes.data || [];
+        renderDashboard();
+      }
+
+      function renderDashboard() {
+        const pendingReqs = requests.filter(r => r.request_status === "PENDING_VERIFICATION");
+        const activeOrders = orders.filter(o => ["UPLOAD_PENDING", "ORDER_RECEIVED", "PROCESSING", "READY_FOR_COLLECTION"].includes(o.status));
+        const completedOrders = orders.filter(o => o.status === "COMPLETED");
+
+        document.getElementById("statTotal").textContent = String(orders.length + pendingReqs.length);
+        document.getElementById("statActive").textContent = String(activeOrders.length);
+        document.getElementById("statCompleted").textContent = String(completedOrders.length);
+        document.getElementById("statPending").textContent = String(pendingReqs.length);
+
+        const combined = [
+          ...orders.map(o => ({ kind: "order", ref: o.order_number, status: o.status, payment: o.payment_status, total: o.estimated_total, created_at: o.created_at, raw: o })),
+          ...requests.filter(r => !r.approved_order_id).map(r => ({ kind: "request", ref: r.request_number, status: r.request_status, payment: r.payment_status, total: r.estimated_total, created_at: r.created_at, raw: r })),
+        ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        const recentEl = document.getElementById("recentActivityList");
+        if (!combined.length) {
+          recentEl.innerHTML = `<p class="dash-empty">No recent print orders yet. Start in <a href="print-online.html">Print Online</a> or link a past order.</p>`;
+        } else {
+          recentEl.innerHTML = combined.slice(0, 5).map(item => `
+            <div class="dash-list-row">
+              <div>
+                <strong>${escapeHtml(item.ref)}</strong>
+                <small>${escapeHtml(formatDate(item.created_at))} · ${escapeHtml(item.status)}</small>
+              </div>
+              <strong>${escapeHtml(formatMoney(item.total))}</strong>
+            </div>
+          `).join("");
+        }
+
+        const term = (document.getElementById("orderSearchInput").value || "").trim().toLowerCase();
+        const filtered = combined.filter(item => !term || String(item.ref || "").toLowerCase().includes(term));
+        const ordersEl = document.getElementById("ordersContainer");
+
+        if (!filtered.length) {
+          ordersEl.innerHTML = `<p class="dash-empty">${combined.length ? "No matching orders found." : "No orders linked to your account yet."}</p>`;
+          return;
+        }
+
+        ordersEl.innerHTML = filtered.map((item, idx) => `
+          <article class="dash-order-card">
+            <div class="dash-order-top">
+              <div>
+                <strong>${escapeHtml(item.ref)}</strong>
+                <small>${escapeHtml(formatDate(item.created_at))}</small>
+              </div>
+              <span class="dash-pill">${escapeHtml(item.status)}</span>
+            </div>
+            <div class="dash-order-meta">
+              <span>${item.raw.print_mode === "colour" ? "Colour" : "B&W"} · ${item.raw.print_sides === "double" ? "Double-sided" : "Single-sided"}</span>
+              <span>${escapeHtml(item.raw.pages_per_copy)} pg × ${escapeHtml(item.raw.copies)} copies (${escapeHtml(item.raw.total_sheets)} sheets)</span>
+              <span>Payment: <strong>${escapeHtml(item.payment)}</strong></span>
+              <span>Total: <strong>${escapeHtml(formatMoney(item.total))}</strong></span>
+            </div>
+            <div class="dash-order-actions">
+              <button type="button" class="dash-btn-outline" data-view-item="${idx}">View details &amp; receipt</button>
+              <button type="button" class="dash-btn-gold" data-reorder-item="${idx}">Reorder ↗</button>
+            </div>
+          </article>
+        `).join("");
+
+        ordersEl.querySelectorAll("[data-view-item]").forEach(btn => {
+          btn.addEventListener("click", () => openOrderModal(filtered[Number(btn.dataset.viewItem)]));
+        });
+        ordersEl.querySelectorAll("[data-reorder-item]").forEach(btn => {
+          btn.addEventListener("click", () => reorderItem(filtered[Number(btn.dataset.reorderItem)].raw));
+        });
+
+        const notifEl = document.getElementById("notificationsList");
+        if (!notifications.length) {
+          notifEl.innerHTML = `<p class="dash-empty">No notifications yet.</p>`;
+        } else {
+          notifEl.innerHTML = notifications.map(n => `
+            <div class="dash-list-row">
+              <div>
+                <strong>${escapeHtml(n.event_type.replace(/_/g, " ").toUpperCase())}</strong>
+                <small>${escapeHtml(formatDate(n.created_at))} · ${escapeHtml(n.channel)} (${escapeHtml(n.status)})</small>
+              </div>
+              <span>${escapeHtml(n.payload?.reference || "")}</span>
+            </div>
+          `).join("");
+        }
+      }
+
+      function reorderItem(raw) {
+        const prefs = {
+          printMode: raw.print_mode || "bw",
+          pagesPerSheet: raw.pages_per_sheet || 1,
+          duplexMode: raw.duplex_mode || (raw.print_sides === "double" ? "long_edge" : "single"),
+          orientation: raw.orientation || "auto",
+          copyCount: raw.copies || 1,
+        };
+        try { sessionStorage.setItem("gkx-reorder-prefs", JSON.stringify(prefs)); } catch (_) {}
+        location.href = "print-online.html?reorder=1";
+      }
+
+      async function openOrderModal(item) {
+        activeModalItem = item;
+        const r = item.raw;
+        document.getElementById("modalOrderType").textContent = item.kind === "order" ? "PRINT ORDER" : "PAYMENT REQUEST";
+        document.getElementById("modalOrderTitle").textContent = item.ref;
+
+        let timelineHtml = "";
+        let docsHtml = "";
+
+        if (item.kind === "order") {
+          const { data: hist } = await client
+            .from("order_status_history")
+            .select("new_status, note, created_at")
+            .eq("order_id", r.id)
+            .order("created_at", { ascending: true });
+
+          if (hist && hist.length) {
+            timelineHtml = `<h3>Order Timeline</h3><ul class="dash-timeline">${hist.map(h => `<li><strong>${escapeHtml(h.new_status)}</strong><span>${escapeHtml(formatDate(h.created_at))}${h.note ? " — " + escapeHtml(h.note) : ""}</span></li>`).join("")}</ul>`;
+          }
+
+          if (r.documents_deleted_at) {
+            docsHtml = `<p class="dash-muted" style="margin-top:12px">Uploaded documents were removed on ${escapeHtml(formatDate(r.documents_deleted_at))} under the 7-day post-completion retention policy. Transaction and order records are preserved.</p>`;
+          } else {
+            docsHtml = `<div style="margin-top:12px"><button type="button" class="dash-btn-outline" id="modalLoadDocsBtn">Load secure document links</button><div id="modalDocsList" style="margin-top:8px"></div></div>`;
+          }
+        }
+
+        document.getElementById("modalOrderBody").innerHTML = `
+          <div class="dash-receipt" id="printableReceiptArea">
+            <div class="dash-receipt-grid">
+              <div><span>Reference</span><strong>${escapeHtml(item.ref)}</strong></div>
+              <div><span>Date</span><strong>${escapeHtml(formatDate(r.created_at))}</strong></div>
+              <div><span>Status</span><strong>${escapeHtml(item.status)}</strong></div>
+              <div><span>Payment</span><strong>${escapeHtml(item.payment)}</strong></div>
+              <div><span>Customer</span><strong>${escapeHtml(r.customer_name)}</strong></div>
+              <div><span>Mobile</span><strong>${escapeHtml(r.customer_phone)}</strong></div>
+              <div><span>Print Mode</span><strong>A4 · ${r.print_mode === "colour" ? "Colour" : "Black & White"}</strong></div>
+              <div><span>Duplex</span><strong>${escapeHtml(r.duplex_mode || r.print_sides)}</strong></div>
+              <div><span>Pages / Sheet</span><strong>${escapeHtml(r.pages_per_sheet || 1)}</strong></div>
+              <div><span>Orientation</span><strong>${escapeHtml(r.orientation || "auto")}</strong></div>
+              <div><span>Pages × Copies</span><strong>${escapeHtml(r.pages_per_copy)} × ${escapeHtml(r.copies)}</strong></div>
+              <div><span>Total Sheets</span><strong>${escapeHtml(r.total_sheets)} (₹${escapeHtml(r.rate_per_sheet)}/sheet)</strong></div>
+              ${r.utr_reference ? `<div><span>UPI / UTR Ref</span><strong>${escapeHtml(r.utr_reference)}</strong></div>` : ""}
+              <div><span>Total Amount</span><strong>${escapeHtml(formatMoney(r.estimated_total))}</strong></div>
+            </div>
+          </div>
+          ${timelineHtml}
+          ${docsHtml}
+        `;
+
+        const loadDocsBtn = document.getElementById("modalLoadDocsBtn");
+        if (loadDocsBtn) {
+          loadDocsBtn.addEventListener("click", async () => {
+            loadDocsBtn.disabled = true;
+            loadDocsBtn.textContent = "Preparing secure links…";
+            try {
+              const res = await fetch(`${SUPABASE_URL}/functions/v1/get-order-documents`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  apikey: SUPABASE_KEY,
+                  Authorization: `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify({ order_id: r.id }),
+              });
+              const data = await res.json();
+              const listEl = document.getElementById("modalDocsList");
+              if (!res.ok || !data.success) throw new Error(data.error || "Could not load files.");
+              if (!data.files?.length) {
+                listEl.innerHTML = `<p class="dash-muted">${escapeHtml(data.message || "No documents available.")}</p>`;
+              } else {
+                listEl.innerHTML = data.files.map(f => `<a class="dash-btn-outline" style="margin-right:8px;margin-top:6px;display:inline-block" href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer">↗ ${escapeHtml(f.name)}</a>`).join("");
+              }
+            } catch (err) {
+              document.getElementById("modalDocsList").innerHTML = `<p class="auth-message error">${escapeHtml(err.message)}</p>`;
+            } finally {
+              loadDocsBtn.disabled = false;
+              loadDocsBtn.textContent = "Refresh document links";
+            }
+          });
+        }
+
+        document.getElementById("orderDetailModal").classList.remove("hidden");
+      }
+
+      document.getElementById("closeModalBtn").addEventListener("click", () => {
+        document.getElementById("orderDetailModal").classList.add("hidden");
+      });
+      document.getElementById("modalPrintReceiptBtn").addEventListener("click", () => {
+        const area = document.getElementById("printableReceiptArea");
+        if (!area) return;
+        const win = window.open("", "_blank", "width=700,height=650");
+        if (!win) { window.print(); return; }
+        win.document.write(`<!doctype html><html><head><title>Receipt - ${escapeHtml(activeModalItem?.ref || "")}</title><style>body{font-family:sans-serif;padding:30px;color:#071a33}h1{margin:0 0 6px}p{margin:0 0 20px;color:#555}.dash-receipt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:2px solid #071a33;padding-top:16px}.dash-receipt-grid div{padding:8px;background:#f7f9fc;border-radius:6px}span{display:block;font-size:12px;color:#666}strong{font-size:14px}</style></head><body><h1>Gurukrupa Xerox &amp; Soham Multiservices</h1><p>Plot No. 48, Balaji Nagar, New Bhokardan, Maharashtra – 431114 · Receipt</p>${area.innerHTML}<script>window.print();<\/script></body></html>`);
+        win.document.close();
+      });
+      document.getElementById("modalReorderBtn").addEventListener("click", () => {
+        if (activeModalItem) reorderItem(activeModalItem.raw);
+      });
+
+      document.getElementById("orderSearchInput").addEventListener("input", renderDashboard);
+
+      // Mobile digit guards
+      ["otpPhoneInput", "profPhone"].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => { el.value = el.value.replace(/\D/g, "").slice(0, 10); });
+      });
+
+      // Request OTP
+      document.getElementById("otpRequestForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("otpMessage");
+        const btn = document.getElementById("sendOtpBtn");
+        msg.textContent = "";
+        msg.className = "auth-message";
+        btn.disabled = true;
+        btn.textContent = "Sending OTP…";
+        try {
+          const phone = document.getElementById("otpPhoneInput").value.trim();
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/request-mobile-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ phone }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || "Could not send OTP.");
+          msg.textContent = data.message || "OTP sent!";
+          msg.className = "auth-message success";
+          document.getElementById("otpVerifyForm").classList.remove("hidden");
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "auth-message error";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Send verification OTP";
+        }
+      });
+
+      // Verify OTP
+      document.getElementById("otpVerifyForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("otpMessage");
+        const btn = document.getElementById("verifyOtpBtn");
+        btn.disabled = true;
+        btn.textContent = "Verifying…";
+        try {
+          const phone = document.getElementById("otpPhoneInput").value.trim();
+          const otp = document.getElementById("otpCodeInput").value.trim();
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/verify-mobile-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ phone, otp }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || "Verification failed.");
+          profile.phone = data.phone;
+          profile.phone_verified_at = data.verified_at;
+          renderProfileUI();
+          msg.textContent = "Mobile number verified successfully!";
+          msg.className = "auth-message success";
+          document.getElementById("otpVerifyForm").classList.add("hidden");
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "auth-message error";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Verify OTP ✓";
+        }
+      });
+
+      // Link historical order
+      document.getElementById("linkOrderForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("linkOrderMessage");
+        const btn = document.getElementById("linkOrderBtn");
+        msg.textContent = "";
+        msg.className = "auth-message";
+        btn.disabled = true;
+        btn.textContent = "Checking & linking…";
+        try {
+          const reference = document.getElementById("linkReferenceInput").value.trim();
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/link-historical-order`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ reference }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) throw new Error(data.error || "Could not link order.");
+          msg.textContent = data.message || "Order linked!";
+          msg.className = "auth-message success";
+          document.getElementById("linkOrderForm").reset();
+          await loadAllData();
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "auth-message error";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Link order to my account →";
+        }
+      });
+
+      // Save profile
+      document.getElementById("profileForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("profileMessage");
+        const btn = document.getElementById("saveProfileBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving…";
+        try {
+          const full_name = document.getElementById("profName").value.trim();
+          const phone = document.getElementById("profPhone").value.trim();
+          const whatsapp_opt_in = document.getElementById("profWhatsapp").checked;
+          const { data, error } = await client
+            .from("customer_profiles")
+            .upsert({ user_id: user.id, full_name, email: user.email || "", phone, whatsapp_opt_in }, { onConflict: "user_id" })
+            .select("*")
+            .single();
+          if (error) throw error;
+          profile = data;
+          renderProfileUI();
+          document.getElementById("dashWelcome").textContent = `Welcome, ${profile.full_name}`;
+          msg.textContent = "Profile saved!";
+          msg.className = "auth-message success";
+        } catch (err) {
+          msg.textContent = err.message || "Could not save profile.";
+          msg.className = "auth-message error";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Save profile changes";
+        }
+      });
+
+      // Change password
+      document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("pwMessage");
+        const pw = document.getElementById("dashNewPw").value;
+        const cpw = document.getElementById("dashConfirmPw").value;
+        if (pw !== cpw) {
+          msg.textContent = "Passwords do not match.";
+          msg.className = "auth-message error";
+          return;
+        }
+        const btn = document.getElementById("savePwBtn");
+        btn.disabled = true;
+        try {
+          const { error } = await client.auth.updateUser({ password: pw });
+          if (error) throw error;
+          msg.textContent = "Password updated successfully!";
+          msg.className = "auth-message success";
+          e.target.reset();
+        } catch (err) {
+          msg.textContent = err.message || "Could not update password.";
+          msg.className = "auth-message error";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Logout
+      document.getElementById("dashLogoutBtn").addEventListener("click", async () => {
+        await client.auth.signOut();
+        location.replace("login.html");
+      });
+
+      renderProfileUI();
+      await loadAllData();
+    });
+  </script>
+</body>
+</html>

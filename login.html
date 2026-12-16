@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a33">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Customer Login | Gurukrupa Xerox & Soham Multiservices</title>
+  <meta name="description" content="Sign in to your Gurukrupa Xerox customer account to place online print orders, track status, and view order history.">
+  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+  <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
+  <link rel="apple-touch-icon" href="assets/gurukrupa-favicon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js" defer></script>
+  <script src="script.js?v=2.0.0" defer></script>
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="navbar">
+    <a href="index.html" class="brand" aria-label="Gurukrupa Xerox and Soham Multiservices home">
+      <img src="assets/gurukrupa-favicon.png" alt="Gurukrupa Xerox & Soham Multiservices" class="brand-logo brand-logo-image" width="52" height="52">
+      <span class="brand-text"><strong>GURUKRUPA XEROX</strong><span>& SOHAM MULTISERVICES</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="services.html">Services</a>
+      <a href="about.html">About</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="contact.html">Contact</a>
+      <a href="print-online.html">Print Online</a>
+      <a href="track-order.html">Track Order</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
+      <a href="print-online.html" class="nav-print">Print Online <span>↗</span></a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="loginTitle">
+      <span class="section-label" data-i18n="eyebrow">CUSTOMER PORTAL</span>
+      <h1 id="loginTitle" data-i18n="title">Welcome <span>back.</span></h1>
+      <p class="auth-subtitle" data-i18n="subtitle">Sign in to place Print Online orders, view your order history, and download receipts.</p>
+
+      <form id="loginForm" class="auth-form">
+        <div class="setting-group">
+          <label for="loginEmail" data-i18n="emailLabel">Email address</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+
+        <div class="setting-group">
+          <label for="loginPassword" data-i18n="passwordLabel">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+        </div>
+
+        <div class="auth-row-links">
+          <a href="forgot-password.html" data-i18n="forgotLink">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="auth-submit" id="loginButton" data-i18n="submitBtn">Sign in securely ↗</button>
+
+        <p class="auth-message" id="loginMessage" role="status" aria-live="polite"></p>
+
+        <button type="button" class="auth-secondary-btn hidden" id="resendVerifyBtn" data-i18n="resendBtn">Resend verification email</button>
+      </form>
+
+      <div class="auth-footer-switch">
+        <span data-i18n="noAccount">New to Gurukrupa Xerox?</span>
+        <a href="register.html" id="registerLink" data-i18n="createAccount">Create customer account →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a href="index.html" class="brand">
+          <img class="brand-logo brand-logo-image" src="assets/gurukrupa-favicon.png" alt="Gurukrupa Xerox logo" width="52" height="52">
+          <div class="brand-text"><strong>GURUKRUPA</strong><span>XEROX & MULTISERVICES</span></div>
+        </a>
+        <p>Every Service. One Place. Your trusted local multiservice centre.</p>
+      </div>
+      <div class="footer-links">
+        <strong>QUICK LINKS</strong>
+        <a href="index.html">Home</a>
+        <a href="services.html">Services</a>
+        <a href="print-online.html">Print Online</a>
+        <a href="track-order.html">Track Order</a>
+        <a href="about.html">About Us</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-links">
+        <strong>OUR SERVICES</strong>
+        <a href="services.html">Xerox & Printing</a>
+        <a href="services.html">Online Form Filling</a>
+        <a href="services.html">Income Tax Work</a>
+        <a href="services.html">Government Services</a>
+        <a href="services.html">Data Entry</a>
+      </div>
+      <div class="footer-contact">
+        <strong>GET IN TOUCH</strong>
+        <p>Plot No. 48, Balaji Nagar,<br>New Bhokardan, Maharashtra – 431114</p>
+        <a href="tel:+919890715138">+91 77450 62299</a>
+        <a href="mailto:narayan.katore9@gmail.com">narayan.katore9@gmail.com</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="currentYear">2026</span> Gurukrupa Xerox And Soham Multiservices. All rights reserved.</span>
+      <span>Every Service. One Place.</span>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(location.search);
+      const redirectTo = window.GKXAuth.safeRedirectTarget(params.get("redirect"), "dashboard.html");
+      const regLink = document.getElementById("registerLink");
+      if (params.get("redirect")) regLink.href = `register.html?redirect=${encodeURIComponent(redirectTo)}`;
+
+      const form = document.getElementById("loginForm");
+      const btn = document.getElementById("loginButton");
+      const msg = document.getElementById("loginMessage");
+      const resendBtn = document.getElementById("resendVerifyBtn");
+
+      try {
+        const active = await window.GKXAuth.getActiveSession();
+        if (active) {
+          location.replace(redirectTo);
+          return;
+        }
+      } catch (_) {}
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = "";
+        msg.className = "auth-message";
+        resendBtn.classList.add("hidden");
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+
+        btn.disabled = true;
+        btn.textContent = "Signing in…";
+        try {
+          const client = window.GKXAuth.getClient();
+          const { data, error } = await client.auth.signInWithPassword({ email, password });
+          if (error) {
+            if (/email not confirmed/i.test(error.message)) {
+              resendBtn.classList.remove("hidden");
+              throw new Error("Please verify your email address before signing in. Check your inbox or click below to resend.");
+            }
+            throw error;
+          }
+          if (data?.user) {
+            await window.GKXAuth.ensureCustomerProfile(data.user).catch(() => {});
+          }
+          location.replace(redirectTo);
+        } catch (err) {
+          msg.textContent = err.message || "Could not sign in. Check your email and password.";
+          msg.className = "auth-message error";
+          btn.disabled = false;
+          btn.textContent = "Sign in securely ↗";
+        }
+      });
+
+      resendBtn.addEventListener("click", async () => {
+        const email = document.getElementById("loginEmail").value.trim();
+        if (!email) return;
+        resendBtn.disabled = true;
+        try {
+          const client = window.GKXAuth.getClient();
+          const { error } = await client.auth.resend({ type: "signup", email });
+          if (error) throw error;
+          msg.textContent = "Verification email resent. Please check your inbox and spam folder.";
+          msg.className = "auth-message success";
+        } catch (err) {
+          msg.textContent = err.message || "Could not resend verification email.";
+          msg.className = "auth-message error";
+        } finally {
+          resendBtn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

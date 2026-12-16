@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=dark-contrast-20261110-3">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
   <style>
     .tracking-main{max-width:920px;margin:0 auto;padding:76px 5% 90px}
     .tracking-heading{text-align:center;max-width:680px;margin:0 auto 34px}
@@ -116,6 +116,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
     </div>
     <h2 id="resultTitle">Order update</h2>
     <p id="resultMessage"></p>
+    <p class="tracking-next-action" id="resultNextAction"></p>
     <div class="tracking-meta" id="trackingMeta"></div>
     <ol class="tracking-timeline" id="trackingTimeline">
       <li data-stage="ORDER_RECEIVED">Order received</li>
@@ -125,6 +126,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
     </ol>
   </section>
 
+  <p class="tracking-contact">Want to view your full order history, receipts, or uploaded documents? <a href="dashboard.html">Open Customer Dashboard →</a></p>
   <p class="tracking-contact">Need help? Call <a href="tel:+919890715138">+91 77450 62299</a> or visit Gurukrupa Xerox, Plot No. 48, Balaji Nagar, New Bhokardan, Bhokardan.</p>
 </main>
 
@@ -174,7 +176,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
 </footer>
 
 <script src="config.js"></script>
-<script src="script.js?v=theme-spacing-final-20261110" defer></script>
+<script src="script.js?v=2.0.0" defer></script>
 <script>
 (() => {
   const cfg = window.GURUKRUPA_CONFIG || {};
@@ -205,6 +207,17 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
       "Your payment request was rejected. Please contact the shop.": "तुमची पेमेंट विनंती नाकारली आहे. कृपया दुकानाशी संपर्क साधा."
     };
     document.getElementById("resultMessage").textContent = mr ? (messageMr[data.message] || data.message || "") : (data.message || "");
+    const nextActionMap = {
+      PAYMENT_VERIFICATION: "Next step: Please wait while the shop verifies your UPI payment in PhonePe Business.",
+      ORDER_RECEIVED: "Next step: Your print job is in queue. Check back shortly for printing updates.",
+      PROCESSING: "Next step: Your documents are currently being printed.",
+      READY_FOR_COLLECTION: "Next step: Visit Gurukrupa Xerox, Plot No. 48, Balaji Nagar, New Bhokardan to collect your prints.",
+      COMPLETED: "Order collected. Documents are retained for 7 days after completion; receipts stay in your Customer Dashboard.",
+      REJECTED: "Next step: Please contact the shop or verify your UTR payment details.",
+      CANCELLED: "Next step: Contact the shop if you have questions about this cancelled order."
+    };
+    const nextEl = document.getElementById("resultNextAction");
+    if (nextEl) nextEl.textContent = nextActionMap[data.status] || "";
     const meta = [];
     if (data.created_at) meta.push([mr ? "ऑर्डर दिल्याची वेळ" : "Submitted", dateText(data.created_at)]);
     if (data.estimated_total != null) meta.push([mr ? "अंदाजे एकूण रक्कम" : "Estimated total", money(data.estimated_total)]);

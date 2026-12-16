@@ -558,7 +558,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const navPrintItem = $('#navLinks a[href="print-online.html"]');
     if (navPrintItem) navPrintItem.textContent = language === "mr" ? "ऑनलाइन प्रिंटिंग" : "Print Online";
     const navTrackItem = $('#navLinks a[href="track-order.html"]');
-    if (navTrackItem) navTrackItem.textContent = language === "mr" ? "ऑर्डरची स्थिती पाहा" : "Track Order";
+    if (navTrackItem) navTrackItem.textContent = language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order";
+    const navLoginItem = $('#navLinks a[href="login.html"]');
+    if (navLoginItem) navLoginItem.textContent = language === "mr" ? "खाते" : language === "hi" ? "खाता" : "Account";
+    const navDashItem = $('#navLinks a[href="dashboard.html"]');
+    if (navDashItem) navDashItem.textContent = language === "mr" ? "डॅशबोर्ड" : language === "hi" ? "डैशबोर्ड" : "Dashboard";
 
     put(".eyebrow", t.heroEyebrow);
     putHTML(".hero h1", t.heroTitle);
@@ -681,7 +685,9 @@ document.addEventListener("DOMContentLoaded", () => {
       "gallery.html": t.nav[3],
       "contact.html": t.nav[4],
       "print-online.html": t.navPrint,
-      "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+      "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order",
+      "login.html": language === "mr" ? "खाते" : language === "hi" ? "खाता" : "Account",
+      "dashboard.html": language === "mr" ? "डॅशबोर्ड" : language === "hi" ? "डैशबोर्ड" : "Dashboard"
     };
     $$("#navLinks a").forEach(link => {
       const href = link.getAttribute("href");
@@ -1310,6 +1316,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
       window.open(whatsappURL, "_blank", "noopener,noreferrer");
     });
+  }
+
+  /* =====================================================
+     ACCOUNT NAVIGATION LINK + NON-BLOCKING CMS ANNOUNCEMENT
+     ===================================================== */
+  if (navLinks && !navLinks.querySelector('a[href="login.html"], a[href="dashboard.html"]')) {
+    const accLink = document.createElement("a");
+    let hasSession = false;
+    try {
+      hasSession = Object.keys(localStorage).some(k => k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k));
+    } catch (_) {}
+    accLink.href = hasSession ? "dashboard.html" : "login.html";
+    const langNow = getSavedLanguage();
+    accLink.textContent = hasSession
+      ? (langNow === "mr" ? "डॅशबोर्ड" : langNow === "hi" ? "डैशबोर्ड" : "Dashboard")
+      : (langNow === "mr" ? "खाते" : langNow === "hi" ? "खाता" : "Account");
+    const curPage = location.pathname.split("/").pop();
+    if (["login.html", "register.html", "forgot-password.html", "dashboard.html"].includes(curPage)) {
+      accLink.setAttribute("aria-current", "page");
+    }
+    navLinks.appendChild(accLink);
+  }
+
+  // Non-blocking CMS announcement banner on public pages (falls back silently if empty/offline)
+  if (isHomePage && window.GURUKRUPA_CONFIG) {
+    const cfg = window.GURUKRUPA_CONFIG;
+    fetch(`${cfg.supabaseUrl}/rest/v1/announcements?select=title,message&is_active=eq.true&deleted_at=is.null&limit=1`, {
+      headers: { apikey: cfg.supabasePublishableKey }
+    })
+      .then(r => (r.ok ? r.json() : []))
+      .then(rows => {
+        if (!Array.isArray(rows) || !rows.length) return;
+        const item = rows[0];
+        const title = item.title?.en || "";
+        const msg = item.message?.en || "";
+        if (!title && !msg) return;
+        const bar = document.createElement("div");
+        bar.className = "cms-announcement-bar";
+        const strong = document.createElement("strong");
+        strong.textContent = title;
+        const span = document.createElement("span");
+        span.textContent = msg;
+        bar.append(strong, span);
+        document.body.insertBefore(bar, document.body.firstChild);
+      })
+      .catch(() => {});
   }
 
 });
