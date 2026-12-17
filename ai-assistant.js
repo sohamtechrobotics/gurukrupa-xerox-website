@@ -39,6 +39,7 @@
     automationRuns: [],
     actionLogs: [],
     modeBanner: null,
+    toolErrorBanner: null,
     liveStatusPill: "Checking AI…",
     liveAiActive: false,
     taskStatus: "Ready",
@@ -137,6 +138,7 @@
       </div>
 
       ${state.modeBanner ? `<div class="ai-mode-banner">${safe(state.modeBanner)}</div>` : ""}
+      ${state.toolErrorBanner ? `<div class="error" style="margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#7f303833;border:1px solid #f18484">${safe(state.toolErrorBanner)}</div>` : ""}
 
       <div id="aiSubContent"></div>
     `;
@@ -487,9 +489,13 @@
       });
       state.conversationId = out.conversation_id;
       state.lastCsv = out.csv_report || null;
+      state.toolErrorBanner = Array.isArray(out.tool_errors) && out.tool_errors.length
+        ? `Tool check note: ${out.tool_errors.map((e) => `${e.tool}: ${e.error}`).join(" | ")}`
+        : null;
       if (out.mode === "live") {
         state.liveAiActive = true;
-        state.liveStatusPill = `✦ Live AI (${out.model || "Gemini"})`;
+        const usedTools = Array.isArray(out.tool_calls) && out.tool_calls.length > 0;
+        state.liveStatusPill = usedTools ? `✦ Live AI + Tools (${out.model || "Gemini"})` : `✦ Live AI (${out.model || "Gemini"})`;
         state.modeBanner = null;
       } else {
         state.liveAiActive = false;
@@ -534,10 +540,14 @@
       if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
         try {
           const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok) {
+          if (health.live_ok && health.tools_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else if (health.live_ok) {
             state.liveAiActive = true;
             state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = null;
+            state.modeBanner = health.diagnostic_message || null;
           } else {
             state.liveAiActive = false;
             state.liveStatusPill = "Guided Mode";
@@ -560,10 +570,14 @@
       if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
         try {
           const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok) {
+          if (health.live_ok && health.tools_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else if (health.live_ok) {
             state.liveAiActive = true;
             state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = null;
+            state.modeBanner = health.diagnostic_message || null;
           } else {
             state.liveAiActive = false;
             state.liveStatusPill = "Guided Mode";
@@ -579,10 +593,14 @@
       if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
         try {
           const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok) {
+          if (health.live_ok && health.tools_ok) {
+            state.liveAiActive = true;
+            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
+            state.modeBanner = null;
+          } else if (health.live_ok) {
             state.liveAiActive = true;
             state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = null;
+            state.modeBanner = health.diagnostic_message || null;
           } else {
             state.liveAiActive = false;
             state.liveStatusPill = "Guided Mode";
