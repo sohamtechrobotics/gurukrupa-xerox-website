@@ -2,7 +2,7 @@
  * Security-strict: NEVER intercepts non-GET requests, cross-origin APIs, Supabase auth/REST/functions/storage,
  * Owner Control Centre (admin.html), Customer Dashboard (dashboard.html), or auth flows. */
 
-const CACHE_VERSION = "v5.1.0";
+const CACHE_VERSION = "v5.1.1";
 const STATIC_CACHE = `gkx-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `gkx-pages-${CACHE_VERSION}`;
 const IMAGES_CACHE = `gkx-images-${CACHE_VERSION}`;
@@ -44,11 +44,11 @@ const PRECACHE_REL = [
   "policies.html",
   "offline.html",
   "config.js",
-  "style.css?v=5.1.0",
+  "style.css?v=5.1.1",
   "script.js?v=5.1.0",
   "cms-renderer.js?v=3.0.0",
   "customer-ai.js?v=5.1.0",
-  "pwa.js?v=5.1.0",
+  "pwa.js?v=5.1.1",
   "manifest.webmanifest",
   "assets/gurukrupa-favicon.png",
   "assets/icons/icon-192.png",

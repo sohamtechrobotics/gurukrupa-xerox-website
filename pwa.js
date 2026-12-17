@@ -275,16 +275,24 @@
     const p = detectPlatform();
     const canOfferFloating = (Boolean(deferredPrompt) || p.isIosSafari) && !wasDismissedRecently();
 
-    // Always place subtle Install link in public footer (if footer-links/footer-bottom exists and not admin)
+    // Always place subtle Install link in public footer links (well clear of bottom-right floating widgets)
     const isAdminPage = location.pathname.endsWith("/admin.html") || location.pathname === "admin.html";
-    if (!isAdminPage) {
+    if (!isAdminPage && !document.querySelector("[data-gkx-footer-install]")) {
+      const footerLinks = document.querySelector(".footer-links");
       const footerBottom = document.querySelector(".footer-bottom");
-      if (footerBottom && !footerBottom.querySelector("[data-gkx-footer-install]")) {
+      const host = footerLinks || footerBottom;
+      if (host) {
         const footerBtn = el("button", "gkx-pwa-footer-btn", "Install App 📲");
         footerBtn.type = "button";
         footerBtn.setAttribute("data-gkx-footer-install", "1");
         footerBtn.addEventListener("click", triggerInstall);
-        footerBottom.appendChild(footerBtn);
+        if (footerLinks) {
+          footerLinks.appendChild(footerBtn);
+        } else if (footerBottom.firstElementChild) {
+          footerBottom.insertBefore(footerBtn, footerBottom.firstElementChild.nextSibling);
+        } else {
+          footerBottom.appendChild(footerBtn);
+        }
       }
     }
 
