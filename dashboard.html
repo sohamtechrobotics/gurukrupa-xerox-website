@@ -13,12 +13,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.1.1">
+  <link rel="stylesheet" href="style.css?v=5.0.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=3.0.0" defer></script>
   <script src="script.js?v=3.0.0" defer></script>
-  <script src="customer-ai.js?v=4.1.1" defer></script>
+  <script src="customer-ai.js?v=5.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -196,7 +196,10 @@
       <section class="dash-panel hidden" id="tab-notifications">
         <div class="dash-two-col">
           <div class="dash-card">
-            <h2>Notifications</h2>
+            <div class="dash-card-head">
+              <h2>Notifications <span id="unreadNotifBadge" class="dash-pill hidden">0 unread</span></h2>
+              <button type="button" class="dash-btn-outline hidden" id="markNotifsReadBtn">Mark all read</button>
+            </div>
             <div id="notificationsList" class="dash-list"><p class="dash-empty">No notifications yet.</p></div>
           </div>
           <div class="dash-card">
@@ -344,9 +347,35 @@
         renderDashboard();
       }
 
+      function renderNotifications() {
+        const unreadCount = notifications.filter(n => !n.read_at).length;
+        const badge = document.getElementById("unreadNotifBadge");
+        const markBtn = document.getElementById("markNotifsReadBtn");
+        if (badge) {
+          badge.textContent = `${unreadCount} unread`;
+          badge.classList.toggle("hidden", unreadCount === 0);
+        }
+        if (markBtn) markBtn.classList.toggle("hidden", unreadCount === 0);
+
+        const notifEl = document.getElementById("notificationsList");
+        if (!notifications.length) {
+          notifEl.innerHTML = `<p class="dash-empty">No notifications yet.</p>`;
+          return;
+        }
+        notifEl.innerHTML = notifications.map(n => `
+          <div class="dash-list-row" style="${n.read_at ? "" : "border-left:3px solid #c99a43;padding-left:10px"}">
+            <div>
+              <strong>${escapeHtml(n.event_type.replace(/_/g, " ").toUpperCase())}${n.read_at ? "" : " · NEW"}</strong>
+              <small>${escapeHtml(formatDate(n.created_at))} · ${escapeHtml(n.channel)} (${escapeHtml(n.status)})</small>
+            </div>
+            <span>${escapeHtml(n.payload?.reference || "")}</span>
+          </div>
+        `).join("");
+      }
+
       function renderDashboard() {
         const pendingReqs = requests.filter(r => r.request_status === "PENDING_VERIFICATION");
-        const activeOrders = orders.filter(o => ["UPLOAD_PENDING", "ORDER_RECEIVED", "PROCESSING", "READY_FOR_COLLECTION"].includes(o.status));
+        const activeOrders = orders.filter(o => ["UPLOAD_PENDING", "ORDER_RECEIVED", "PROCESSING", "PRINTING", "FINISHING", "READY_FOR_COLLECTION"].includes(o.status));
         const completedOrders = orders.filter(o => o.status === "COMPLETED");
 
         document.getElementById("statTotal").textContent = String(orders.length + pendingReqs.length);
@@ -380,6 +409,7 @@
 
         if (!filtered.length) {
           ordersEl.innerHTML = `<p class="dash-empty">${combined.length ? "No matching orders found." : "No orders linked to your account yet."}</p>`;
+          renderNotifications();
           return;
         }
 
@@ -412,21 +442,21 @@
           btn.addEventListener("click", () => reorderItem(filtered[Number(btn.dataset.reorderItem)].raw));
         });
 
-        const notifEl = document.getElementById("notificationsList");
-        if (!notifications.length) {
-          notifEl.innerHTML = `<p class="dash-empty">No notifications yet.</p>`;
-        } else {
-          notifEl.innerHTML = notifications.map(n => `
-            <div class="dash-list-row">
-              <div>
-                <strong>${escapeHtml(n.event_type.replace(/_/g, " ").toUpperCase())}</strong>
-                <small>${escapeHtml(formatDate(n.created_at))} · ${escapeHtml(n.channel)} (${escapeHtml(n.status)})</small>
-              </div>
-              <span>${escapeHtml(n.payload?.reference || "")}</span>
-            </div>
-          `).join("");
-        }
+        renderNotifications();
       }
+
+      document.getElementById("markNotifsReadBtn")?.addEventListener("click", async () => {
+        const nowIso = new Date().toISOString();
+        const { error } = await client
+          .from("notification_logs")
+          .update({ read_at: nowIso })
+          .eq("customer_id", user.id)
+          .is("read_at", null);
+        if (!error) {
+          notifications = notifications.map(n => ({ ...n, read_at: n.read_at || nowIso }));
+          renderNotifications();
+        }
+      });
 
       function reorderItem(raw) {
         if (!window.confirm("Reuse these print settings (mode, sides, copies) on Print Online? You will still upload PDFs and confirm payment before placing a new order.")) {

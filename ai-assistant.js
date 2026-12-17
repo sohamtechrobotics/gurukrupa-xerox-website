@@ -331,6 +331,7 @@
                   ${r.last_summary ? `<div style="margin-top:6px;color:var(--gold2)">${safe(r.last_summary)}</div>` : ""}
                 </div>
                 <div class="status-actions">
+                  <button type="button" class="btn secondary small" data-dry-auto="${safe(r.rule_key)}" ${r.is_enabled ? "" : "disabled"}>Dry-Run Preview</button>
                   <button type="button" class="btn small" data-run-auto="${safe(r.rule_key)}" ${r.is_enabled ? "" : "disabled"}>Run Check Now</button>
                   <button type="button" class="btn secondary small" data-tog-auto="${safe(r.rule_key)}" data-en="${r.is_enabled}">${r.is_enabled ? "Pause" : "Enable"}</button>
                 </div>
@@ -360,13 +361,31 @@
       </div>
     `;
 
+    el.querySelectorAll("[data-dry-auto]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        state.taskStatus = "Dry run…";
+        try {
+          const out = await callFn("ai-automation-runner", { action: "run", rule_key: b.dataset.dryAuto, dry_run: true });
+          state.taskStatus = "Dry run ready";
+          await loadHistoryAndBrief();
+          render();
+          if (out.summary) alert(out.summary);
+        } catch (err) {
+          state.taskStatus = "Failed";
+          alert(err.message);
+          b.disabled = false;
+        }
+      });
+    });
+
     el.querySelectorAll("[data-run-auto]").forEach((b) => {
       b.addEventListener("click", async () => {
         b.disabled = true;
         state.taskStatus = "Working…";
         try {
           const out = await callFn("ai-automation-runner", { action: "run", rule_key: b.dataset.runAuto });
-          state.taskStatus = out.status === "NEEDS_ATTENTION" ? "Needs attention" : "Completed";
+          state.taskStatus = out.status === "NEEDS_ATTENTION" ? "Needs attention" : (out.deduplicated ? "Cooldown skipped" : "Completed");
           await loadHistoryAndBrief();
           render();
         } catch (err) {

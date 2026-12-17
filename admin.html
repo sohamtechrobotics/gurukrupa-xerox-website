@@ -12,7 +12,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cms-admin.js?v=4.0.0" defer></script>
-  <script src="ai-assistant.js?v=4.0.2" defer></script>
+  <script src="ai-assistant.js?v=5.0.0" defer></script>
   <style>
     :root{color-scheme:dark;--bg:#080e19;--sidebar:#0d1727;--panel:#111e31;--panel2:#17263c;--line:#293b56;--text:#f5f2eb;--muted:#9aa9bd;--gold:#d7b36b;--gold2:#f0d69b;--green:#63c79f;--red:#f18484;--blue:#8eb8e8}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -10%,#26344a 0,transparent 38%),linear-gradient(145deg,#080e19,#0d1727 55%,#080e19);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
@@ -186,6 +186,8 @@
             <option value="UPLOAD_PENDING">Upload pending</option>
             <option value="ORDER_RECEIVED">Order received</option>
             <option value="PROCESSING">Processing</option>
+            <option value="PRINTING">Printing</option>
+            <option value="FINISHING">Finishing &amp; binding</option>
             <option value="READY_FOR_COLLECTION">Ready for collection</option>
             <option value="COMPLETED">Completed</option>
             <option value="CANCELLED">Cancelled</option>
@@ -232,8 +234,8 @@
             <button type="button" class="btn secondary small" id="resetReportBtn">Reset</button>
           </div>
           <div class="stats" style="margin-top:12px">
-            <div class="stat"><span>Filtered Orders</span><strong id="repOrders">0</strong><small>Non-cancelled orders</small></div>
-            <div class="stat"><span>Confirmed Sales</span><strong id="repRevenue">₹0</strong><small>Paid orders in range</small></div>
+            <div class="stat"><span>Filtered Orders</span><strong id="repOrders">0</strong><small id="repDelayedHint">0 delayed (&gt;24h)</small></div>
+            <div class="stat"><span>Confirmed Sales</span><strong id="repRevenue">₹0</strong><small id="repAovHint">Avg confirmed: ₹0</small></div>
             <div class="stat"><span>B&amp;W Orders</span><strong id="repBw">0</strong><small>Sheets &amp; count</small></div>
             <div class="stat"><span>Colour Orders</span><strong id="repColour">0</strong><small>Sheets &amp; count</small></div>
           </div>
@@ -301,8 +303,8 @@
   const SUPABASE_PUBLISHABLE_KEY = cfg.supabasePublishableKey || 'sb_publishable_YeQac-5UJ8yjNb1xzyU7BA_luVBWfZ7';
   const STATUS_LABELS = {
     UPLOAD_PENDING:'Upload pending', ORDER_RECEIVED:'Order received',
-    PROCESSING:'Processing', READY_FOR_COLLECTION:'Ready for collection',
-    COMPLETED:'Completed', CANCELLED:'Cancelled'
+    PROCESSING:'Processing', PRINTING:'Printing', FINISHING:'Finishing & binding',
+    READY_FOR_COLLECTION:'Ready for collection', COMPLETED:'Completed', CANCELLED:'Cancelled'
   };
   const ALLOWED_ADMIN_ROLES = [
     'OWNER', 'SUPER_ADMIN', 'ADMINISTRATOR', 'ORDER_MANAGER',
@@ -363,7 +365,7 @@
     const pendingReqAmt = pendingReqs.reduce((s,r) => s + Number(r.estimated_total||0), 0);
 
     const attention = activeOrders.filter(o => ['UPLOAD_PENDING','ORDER_RECEIVED'].includes(o.status)).length;
-    const processing = activeOrders.filter(o => o.status === 'PROCESSING').length;
+    const processing = activeOrders.filter(o => ['PROCESSING','PRINTING','FINISHING'].includes(o.status)).length;
     const ready = activeOrders.filter(o => o.status === 'READY_FOR_COLLECTION').length;
     const completed = activeOrders.filter(o => o.status === 'COMPLETED').length;
     const bwCount = activeOrders.filter(o => o.print_mode === 'bw').length;
@@ -654,29 +656,40 @@
     });
   }
 
+  function istDateStr(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return new Date(d.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+
   function renderReports() {
     const fromVal = $('reportFrom').value;
     const toVal = $('reportTo').value;
     const list = orders.filter(o => {
-      if (o.status === 'CANCELLED') return false;
-      const day = String(o.created_at || '').slice(0, 10);
+      if (o.status === 'CANCELLED' || o.archived_at) return false;
+      const day = istDateStr(o.created_at);
       if (fromVal && day < fromVal) return false;
       if (toVal && day > toVal) return false;
       return true;
     });
     const paid = list.filter(o => o.payment_status === 'PAID');
     const rev = paid.reduce((s,o) => s + Number(o.estimated_total || 0), 0);
+    const aov = paid.length ? Math.round(rev / paid.length) : 0;
+    const delayed = list.filter(o => !['COMPLETED', 'READY_FOR_COLLECTION'].includes(o.status) && (Date.now() - new Date(o.created_at).getTime()) > 24 * 3600 * 1000).length;
     const bw = list.filter(o => o.print_mode === 'bw');
     const col = list.filter(o => o.print_mode === 'colour');
 
     $('repOrders').textContent = list.length;
+    if ($('repDelayedHint')) $('repDelayedHint').textContent = `${delayed} delayed (>24h)`;
     $('repRevenue').textContent = money(rev);
+    if ($('repAovHint')) $('repAovHint').textContent = `Avg confirmed: ${money(aov)}`;
     $('repBw').textContent = `${bw.length} (${bw.reduce((s,o)=>s+Number(o.total_sheets||0),0)} sh)`;
     $('repColour').textContent = `${col.length} (${col.reduce((s,o)=>s+Number(o.total_sheets||0),0)} sh)`;
 
     const byDay = {};
     list.forEach(o => {
-      const d = String(o.created_at || '').slice(0, 10);
+      const d = istDateStr(o.created_at);
       if (!byDay[d]) byDay[d] = { count: 0, sheets: 0, rev: 0 };
       byDay[d].count++;
       byDay[d].sheets += Number(o.total_sheets || 0);

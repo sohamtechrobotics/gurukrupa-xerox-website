@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.1.1">
+  <link rel="stylesheet" href="style.css?v=5.0.0">
   <style>
     .tracking-main{max-width:920px;margin:0 auto;padding:76px 5% 90px}
     .tracking-heading{text-align:center;max-width:680px;margin:0 auto 34px}
@@ -182,7 +182,7 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
 <script src="config.js"></script>
 <script src="script.js?v=3.0.0" defer></script>
 <script src="cms-renderer.js?v=3.0.0" defer></script>
-<script src="customer-ai.js?v=4.1.1" defer></script>
+<script src="customer-ai.js?v=5.0.0" defer></script>
 <script>
 (() => {
   const cfg = window.GURUKRUPA_CONFIG || {};
@@ -200,7 +200,8 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
     document.getElementById("resultReference").textContent = data.reference || "";
     const mr = document.documentElement.lang === "mr";
     const statusMr = {
-      ORDER_RECEIVED: "ऑर्डर प्राप्त झाली", PROCESSING: "प्रिंटिंग सुरू आहे",
+      UPLOAD_PENDING: "ऑर्डर सबमिट झाली", ORDER_RECEIVED: "ऑर्डर प्राप्त झाली",
+      PROCESSING: "प्रक्रिया सुरू आहे", PRINTING: "प्रिंटिंग सुरू आहे", FINISHING: "फिनिशिंग / बाइंडिंग",
       READY_FOR_COLLECTION: "प्रिंट तयार आहे — घेऊन जा", COMPLETED: "ऑर्डर पूर्ण झाली",
       CANCELLED: "ऑर्डर रद्द झाली", PENDING_VERIFICATION: "पेमेंट पडताळणी प्रलंबित",
       APPROVED: "पेमेंट मंजूर झाले", REJECTED: "पेमेंट विनंती नाकारली"
@@ -216,24 +217,28 @@ try { document.documentElement.setAttribute('data-theme', localStorage.getItem('
     const nextActionMap = {
       PAYMENT_VERIFICATION: "Next step: Please wait while the shop verifies your UPI payment in PhonePe Business.",
       ORDER_RECEIVED: "Next step: Your print job is in queue. Check back shortly for printing updates.",
-      PROCESSING: "Next step: Your documents are currently being printed.",
+      PROCESSING: "Next step: Your documents are currently being prepared for printing.",
+      PRINTING: "Next step: Your documents are actively being printed right now.",
+      FINISHING: "Next step: Printing is done; finishing/quality check is underway.",
       READY_FOR_COLLECTION: "Next step: Visit Gurukrupa Xerox, Plot No. 48, Balaji Nagar, New Bhokardan to collect your prints.",
       COMPLETED: "Order collected. Documents are retained for 7 days after completion; receipts stay in your Customer Dashboard.",
       REJECTED: "Next step: Please contact the shop or verify your UTR payment details.",
       CANCELLED: "Next step: Contact the shop if you have questions about this cancelled order."
     };
     const nextEl = document.getElementById("resultNextAction");
-    if (nextEl) nextEl.textContent = nextActionMap[data.status] || "";
+    if (nextEl) nextEl.textContent = data.next_action || nextActionMap[data.status] || "";
     const meta = [];
     if (data.created_at) meta.push([mr ? "ऑर्डर दिल्याची वेळ" : "Submitted", dateText(data.created_at)]);
     if (data.estimated_total != null) meta.push([mr ? "अंदाजे एकूण रक्कम" : "Estimated total", money(data.estimated_total)]);
     if (data.pages_per_copy != null) meta.push([mr ? "प्रति प्रती पाने" : "Pages per copy", data.pages_per_copy]);
     if (data.copies != null) meta.push([mr ? "प्रतींची संख्या" : "Copies", data.copies]);
+    if (data.payment_status) meta.push([mr ? "पेमेंट स्थिती" : "Payment status", data.payment_status]);
     if (data.collection) meta.push([mr ? "प्रिंट घेण्याची माहिती" : "Collection", data.collection]);
     document.getElementById("trackingMeta").innerHTML = meta.map(([label,value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 
     const stages = ["ORDER_RECEIVED","PROCESSING","READY_FOR_COLLECTION","COMPLETED"];
-    const currentIndex = stages.indexOf(data.status);
+    const effectiveStage = (data.status === "PRINTING" || data.status === "FINISHING") ? "PROCESSING" : (data.status === "UPLOAD_PENDING" ? "ORDER_RECEIVED" : data.status);
+    const currentIndex = stages.indexOf(effectiveStage);
     document.querySelectorAll("#trackingTimeline [data-stage]").forEach(item => {
       item.classList.toggle("done", currentIndex >= 0 && stages.indexOf(item.dataset.stage) <= currentIndex);
     });

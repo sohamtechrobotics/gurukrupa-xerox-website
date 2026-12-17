@@ -257,15 +257,29 @@
     const t = card.type;
 
     if (t === "pricing_draft") {
+      if (card.cancelled) {
+        const cancelledBox = el("div", "gkx-ai-card");
+        cancelledBox.appendChild(el("div", "gkx-ai-card-title", "Draft Cancelled"));
+        cancelledBox.appendChild(el("p", "gkx-ai-card-note", "This print draft was discarded. Ask whenever you want to prepare a new estimate."));
+        return cancelledBox;
+      }
+
       const box = el("div", "gkx-ai-card gkx-ai-card-draft");
-      box.appendChild(el("div", "gkx-ai-card-title", "Print Online Draft Estimate"));
+      const head = el("div", "gkx-ai-card-head");
+      head.appendChild(el("div", "gkx-ai-card-title", card.service_name || "Smart Order Summary"));
+      head.appendChild(el("span", "gkx-ai-card-badge", "DRAFT ESTIMATE"));
+      box.appendChild(head);
+
       const grid = el("div", "gkx-ai-kv-list");
       const rows = [
+        ...(card.file_name ? [["Document", card.file_name]] : []),
+        ["Paper Size", card.paper_size || "A4"],
         ["Print Mode", card.print_mode_label || "Black & White"],
         ["Sides", card.duplex_label || "Single-sided"],
-        ["Selected Pages", `${card.selected_pages || card.total_pages || 0} pages`],
+        ["Pages", `${card.selected_pages || card.total_pages || 0} pages${card.page_ranges ? ` (${card.page_ranges})` : ""}`],
         ["Copies", String(card.copies || 1)],
-        ["Sheets Total", `${card.total_sheets || 0} × ₹${card.rate_per_sheet || 0}/sheet`],
+        ["Finishing", card.finishing_label || "Standard Print"],
+        ["Sheets & Rate", `${card.total_sheets || 0} × ₹${card.rate_per_sheet || 0}/sheet`],
         ["Estimated Total", `₹${Number(card.estimated_total_inr || 0).toLocaleString("en-IN")}`],
       ];
       rows.forEach(([k, v]) => {
@@ -275,10 +289,146 @@
         grid.appendChild(row);
       });
       box.appendChild(grid);
+
       if (card.file_warning) {
         box.appendChild(el("p", "gkx-ai-card-warn", card.file_warning));
       }
-      box.appendChild(el("p", "gkx-ai-card-note", "Draft estimate only — no order has been created yet. Upload your PDF/images on Print Online to submit."));
+      if (card.finishing_note) {
+        box.appendChild(el("p", "gkx-ai-card-note", card.finishing_note));
+      }
+      if (Array.isArray(card.missing_details) && card.missing_details.length) {
+        box.appendChild(el("p", "gkx-ai-card-note", `Next required: ${card.missing_details.join(" · ")}`));
+      }
+      box.appendChild(el("p", "gkx-ai-card-note", "Estimate only — no order has been created yet. Complete file upload and PhonePe/UPI payment on Print Online."));
+
+      if (card.editing) {
+        const editForm = el("form", "gkx-ai-draft-edit");
+        const modeSel = el("select", "gkx-ai-mini-input");
+        [["bw", "Black & White (₹3 single / ₹5 double)"], ["colour", "Colour (₹10 single / ₹20 double)"]].forEach(([val, lbl]) => {
+          const opt = el("option", "", lbl);
+          opt.value = val;
+          if ((card.print_mode || "bw") === val) opt.selected = true;
+          modeSel.appendChild(opt);
+        });
+        const sideSel = el("select", "gkx-ai-mini-input");
+        [["single", "Single-sided"], ["long_edge", "Double-sided (Long-edge)"], ["short_edge", "Double-sided (Short-edge)"]].forEach(([val, lbl]) => {
+          const opt = el("option", "", lbl);
+          opt.value = val;
+          if ((card.duplex_mode || "single") === val) opt.selected = true;
+          sideSel.appendChild(opt);
+        });
+        const finSel = el("select", "gkx-ai-mini-input");
+        [["none", "Standard Print"], ["spiral_binding", "Spiral Binding (Shop quote)"], ["lamination", "Lamination (Shop quote)"], ["staple", "Corner Staple"]].forEach(([val, lbl]) => {
+          const opt = el("option", "", lbl);
+          opt.value = val;
+          if ((card.finishing || "none") === val) opt.selected = true;
+          finSel.appendChild(opt);
+        });
+        const pagesIn = el("input", "gkx-ai-mini-input");
+        pagesIn.type = "number";
+        pagesIn.min = "1";
+        pagesIn.max = "10000";
+        pagesIn.value = String(card.total_pages || card.selected_pages || 1);
+        pagesIn.placeholder = "Total pages";
+        const copiesIn = el("input", "gkx-ai-mini-input");
+        copiesIn.type = "number";
+        copiesIn.min = "1";
+        copiesIn.max = "500";
+        copiesIn.value = String(card.copies || 1);
+        copiesIn.placeholder = "Copies";
+
+        const filePick = el("input", "gkx-ai-mini-input");
+        filePick.type = "file";
+        filePick.accept = ".pdf,.jpg,.jpeg,.png,.doc,.docx";
+        filePick.title = "Optional: check local PDF/image format & page count";
+        filePick.addEventListener("change", async () => {
+          const f = filePick.files?.[0];
+          if (!f) return;
+          const ext = f.name.split(".").pop()?.toLowerCase() || "";
+          card.file_name = f.name;
+          if (f.size > 15 * 1024 * 1024) {
+            card.file_warning = `${f.name} exceeds the 15 MB per-file limit.`;
+            render();
+            return;
+          }
+          if (ext === "doc" || ext === "docx") {
+            card.file_warning = "Word documents (.doc/.docx) must be exported as PDF before Print Online upload.";
+            render();
+            return;
+          }
+          if (ext === "jpg" || ext === "jpeg" || ext === "png") {
+            pagesIn.value = "1";
+            card.file_warning = null;
+          } else if (ext === "pdf") {
+            card.file_warning = null;
+            if (window.pdfjsLib) {
+              try {
+                const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+                pagesIn.value = String(pdf.numPages);
+              } catch (_) {}
+            }
+          } else {
+            card.file_warning = `Format '.${ext}' is unsupported. Use PDF, JPG, or PNG.`;
+          }
+        });
+
+        const applyBtn = el("button", "gkx-ai-card-btn", "Recalculate Estimate");
+        applyBtn.type = "submit";
+        editForm.append(modeSel, sideSel, pagesIn, copiesIn, finSel, filePick, applyBtn);
+        editForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          applyBtn.disabled = true;
+          applyBtn.textContent = "Calculating...";
+          try {
+            const out = await callCustomerAi({
+              action: "calculate_draft",
+              language: state.language,
+              draft: {
+                pages: Number(pagesIn.value || 1),
+                copies: Number(copiesIn.value || 1),
+                print_mode: modeSel.value,
+                duplex_mode: sideSel.value,
+                finishing: finSel.value,
+                file_name: card.file_name || undefined,
+              },
+            });
+            const updatedCard = out.cards?.[0];
+            if (updatedCard && state.messages[msgIndex]?.cards) {
+              const cardIdx = state.messages[msgIndex].cards.indexOf(card);
+              if (cardIdx >= 0) {
+                state.messages[msgIndex].cards[cardIdx] = { ...updatedCard, editing: false };
+              }
+            }
+            saveGuestMessages();
+            render();
+          } catch (err) {
+            applyBtn.disabled = false;
+            applyBtn.textContent = "Recalculate Estimate";
+            const w = editForm.querySelector(".gkx-ai-card-warn") || el("p", "gkx-ai-card-warn");
+            w.textContent = err.message || "Could not recalculate.";
+            if (!w.parentNode) editForm.appendChild(w);
+          }
+        });
+        box.appendChild(editForm);
+      }
+
+      const actionsRow = el("div", "gkx-ai-card-actions");
+      const editBtn = el("button", "gkx-ai-lang-btn", card.editing ? "Hide Editor" : "Edit / Recalculate");
+      editBtn.type = "button";
+      editBtn.addEventListener("click", () => {
+        card.editing = !card.editing;
+        render();
+      });
+      const cancelBtn = el("button", "gkx-ai-lang-btn", "Cancel Draft");
+      cancelBtn.type = "button";
+      cancelBtn.addEventListener("click", () => {
+        card.cancelled = true;
+        saveGuestMessages();
+        render();
+      });
+      actionsRow.append(editBtn, cancelBtn);
+      box.appendChild(actionsRow);
+
       const cta = el("button", "gkx-ai-card-btn", card.requires_login_at_checkout ? "Sign In & Open Print Online ↗" : "Continue to Print Online ↗");
       cta.type = "button";
       cta.addEventListener("click", () => {

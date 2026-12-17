@@ -4090,6 +4090,26 @@ html[data-theme="dark"] .gkx-ai-inline-link {
   cursor: default;
 }
 
+.gkx-ai-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gkx-ai-draft-edit {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f5f7fb;
+  border: 1px solid #d9e2ef;
+}
+
+html[data-theme="dark"] .gkx-ai-draft-edit {
+  background: #0e1e33;
+  border-color: #2f4664;
+}
+
 .gkx-ai-mini-input {
   width: 100%;
   padding: 8px 10px;
