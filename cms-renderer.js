@@ -452,10 +452,9 @@
               const splitIdx = headingText.indexOf(". ") > 0
                 ? headingText.indexOf(". ")
                 : headingText.indexOf("। ");
-              const splitLen = splitIdx > 0 && headingText[splitIdx] === "।" ? 2 : 1;
-              if (splitIdx > 0 && splitIdx < headingText.length - splitLen - 1) {
+              if (splitIdx > 0 && splitIdx < headingText.length - 2) {
                 const firstPart = headingText.slice(0, splitIdx + 1);
-                const secondPart = headingText.slice(splitIdx + splitLen + 1).trim();
+                const secondPart = headingText.slice(splitIdx + 2).trim();
                 h1.replaceChildren(document.createTextNode(firstPart));
                 h1.appendChild(document.createElement("br"));
                 const span = document.createElement("span");
