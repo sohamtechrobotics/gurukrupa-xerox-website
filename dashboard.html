@@ -2,23 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#071a33">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gurukrupa">
   <meta name="robots" content="noindex, nofollow">
   <title>Customer Dashboard | Gurukrupa Xerox & Soham Multiservices</title>
   <meta name="description" content="Manage your Gurukrupa Xerox print orders, payment receipts, linked history, and account settings.">
   <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
   <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
-  <link rel="apple-touch-icon" href="assets/gurukrupa-favicon.png?v=2">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5.0.0">
+  <link rel="stylesheet" href="style.css?v=5.1.0">
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=3.0.0" defer></script>
-  <script src="script.js?v=3.0.0" defer></script>
-  <script src="customer-ai.js?v=5.0.0" defer></script>
+  <script src="script.js?v=5.1.0" defer></script>
+  <script src="pwa.js?v=5.1.0" defer></script>
+  <script src="customer-ai.js?v=5.1.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -201,6 +206,14 @@
               <button type="button" class="dash-btn-outline hidden" id="markNotifsReadBtn">Mark all read</button>
             </div>
             <div id="notificationsList" class="dash-list"><p class="dash-empty">No notifications yet.</p></div>
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid #e6ecf3">
+              <strong style="display:block;margin-bottom:4px">Browser Push Notifications (Optional)</strong>
+              <p class="dash-muted" id="pushStatusLine" style="margin:0 0 10px">Checking push readiness…</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="dash-btn-outline hidden" id="enablePushBtn">Enable Push Alerts</button>
+                <button type="button" class="dash-btn-outline hidden" id="disablePushBtn">Disable Push Alerts</button>
+              </div>
+            </div>
           </div>
           <div class="dash-card">
             <h2>Shop Support &amp; Collection</h2>
@@ -754,8 +767,57 @@
         location.replace("login.html");
       });
 
+      async function syncPushPanel() {
+        const line = document.getElementById("pushStatusLine");
+        const enBtn = document.getElementById("enablePushBtn");
+        const disBtn = document.getElementById("disablePushBtn");
+        if (!line || !window.GKXPwa) return;
+        const cap = await window.GKXPwa.getWebPushCapability();
+        if (!cap.supported) {
+          line.textContent = "Browser Web Push is not supported on this device/browser. In-app dashboard notifications remain active.";
+          return;
+        }
+        try {
+          const r = await fetch(`${SUPABASE_URL}/functions/v1/manage-push-subscription`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ action: "vapid_status" }),
+          });
+          const out = await r.json().catch(() => ({}));
+          if (!out.vapid_configured) {
+            line.textContent = out.message || "Web Push awaits server VAPID keys. In-app dashboard notifications remain active.";
+            enBtn?.classList.add("hidden");
+            disBtn?.classList.add("hidden");
+            return;
+          }
+          line.textContent = cap.subscribed
+            ? "Browser Push alerts are enabled for this device."
+            : "Browser Push alerts are ready — tap Enable Push Alerts to subscribe.";
+          enBtn?.classList.toggle("hidden", cap.subscribed);
+          disBtn?.classList.toggle("hidden", !cap.subscribed);
+        } catch (_) {
+          line.textContent = "Could not check push notification configuration right now. In-app notifications remain active.";
+        }
+      }
+
+      document.getElementById("enablePushBtn")?.addEventListener("click", async () => {
+        const line = document.getElementById("pushStatusLine");
+        try {
+          await window.GKXPwa.requestPushOptIn(SUPABASE_URL, SUPABASE_KEY, session.access_token);
+          await syncPushPanel();
+        } catch (err) {
+          if (line) line.textContent = err.message || "Could not enable push alerts.";
+        }
+      });
+
+      document.getElementById("disablePushBtn")?.addEventListener("click", async () => {
+        await window.GKXPwa.disablePushSubscription(SUPABASE_URL, SUPABASE_KEY, session.access_token);
+        await syncPushPanel();
+      });
+
       renderProfileUI();
       await loadAllData();
+      syncPushPanel();
     });
   </script>
 </body>
