@@ -1,4 +1,4 @@
-/* Gurukrupa AI 4.0 — Owner Business Manager, Voice Interface (EN/MR/HI), Automation Centre & AI Activity History */
+/* Gurukrupa AI 6.0 — Owner Business Manager, Voice Interface (EN/MR/HI), Automation Centre & AI Activity History */
 (() => {
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -13,11 +13,12 @@
   const SUGGESTIONS = [
     { label: "Show today's orders", cmd: "Show today's orders" },
     { label: "मला आजचे ऑर्डर दाखवा", cmd: "मला आजचे ऑर्डर दाखवा" },
+    { label: "Verified finance & expenses", cmd: "Show verified revenue, pending payments, and recorded expenses for this month" },
+    { label: "Low-stock alerts", cmd: "Which inventory items are low on stock?" },
     { label: "Pending payment requests", cmd: "Show pending payment requests" },
     { label: "आज की बिक्री रिपोर्ट बनाओ", cmd: "आज की बिक्री रिपोर्ट बनाओ" },
+    { label: "Tasks & follow-ups", cmd: "List open staff tasks and pending CRM follow-up reminders" },
     { label: "Unanswered enquiries", cmd: "Show unanswered enquiries" },
-    { label: "Open sales report", cmd: "Open my sales report" },
-    { label: "Show website CMS status", cmd: "Show website CMS status" },
   ];
 
   const state = {
@@ -542,6 +543,27 @@
     }
   }
 
+  async function runHealthCheck() {
+    const curRole = String(state.profile?.role || "").toUpperCase();
+    if (!["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER"].includes(curRole)) return;
+    try {
+      const health = await callFn("ai-assistant", { health_check: true });
+      if (health.live_ok && health.tools_ok) {
+        state.liveAiActive = true;
+        state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
+        state.modeBanner = null;
+      } else if (health.live_ok) {
+        state.liveAiActive = true;
+        state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
+        state.modeBanner = health.diagnostic_message || null;
+      } else {
+        state.liveAiActive = false;
+        state.liveStatusPill = "Guided Mode";
+        state.modeBanner = health.diagnostic_message || null;
+      }
+    } catch (_) {}
+  }
+
   async function handleConfirmation(confirmationId, decision) {
     state.taskStatus = "Working…";
     render();
@@ -556,24 +578,7 @@
       state.taskStatus = "Failed";
       state.messages.push({ role: "assistant", content: err.message || "Action failed.", language: state.language });
       await loadHistoryAndBrief();
-      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
-        try {
-          const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok && health.tools_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
-            state.modeBanner = null;
-          } else if (health.live_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = health.diagnostic_message || null;
-          } else {
-            state.liveAiActive = false;
-            state.liveStatusPill = "Guided Mode";
-            state.modeBanner = health.diagnostic_message || null;
-          }
-        } catch (_) {}
-      }
+      await runHealthCheck();
       render();
     }
   }
@@ -586,47 +591,13 @@
       state.onNavigateTab = onNavigateTab;
       state.onDataChanged = onDataChanged;
       await loadHistoryAndBrief();
-      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
-        try {
-          const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok && health.tools_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
-            state.modeBanner = null;
-          } else if (health.live_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = health.diagnostic_message || null;
-          } else {
-            state.liveAiActive = false;
-            state.liveStatusPill = "Guided Mode";
-            state.modeBanner = health.diagnostic_message || null;
-          }
-        } catch (_) {}
-      }
+      await runHealthCheck();
       render();
     },
     async refresh() {
       if (!state.client) return;
       await loadHistoryAndBrief();
-      if (["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"].includes(String(profile?.role || "").toUpperCase())) {
-        try {
-          const health = await callFn("ai-assistant", { health_check: true });
-          if (health.live_ok && health.tools_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI + Tools (${health.resolved_model})`;
-            state.modeBanner = null;
-          } else if (health.live_ok) {
-            state.liveAiActive = true;
-            state.liveStatusPill = `✦ Live AI (${health.resolved_model})`;
-            state.modeBanner = health.diagnostic_message || null;
-          } else {
-            state.liveAiActive = false;
-            state.liveStatusPill = "Guided Mode";
-            state.modeBanner = health.diagnostic_message || null;
-          }
-        } catch (_) {}
-      }
+      await runHealthCheck();
       render();
     },
     async askQuick(text) {

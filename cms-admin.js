@@ -30,16 +30,21 @@
   ];
 
   const PROTECTED_NAV_IDS = new Set(["home", "print-online", "account", "track-order"]);
-  const FULL_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR"]);
-  const DRAFT_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "CONTENT_EDITOR"]);
-  const SERVICE_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "SERVICE_MANAGER"]);
-  const MEDIA_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MEDIA_MANAGER", "CONTENT_EDITOR"]);
+  const FULL_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER"]);
+  const DRAFT_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER", "CONTENT_EDITOR"]);
+  const SERVICE_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER", "SERVICE_MANAGER", "CONTENT_EDITOR"]);
+  const MEDIA_ROLES = new Set(["OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER", "MEDIA_MANAGER", "CONTENT_EDITOR"]);
   const STAFF_ROLES_LIST = [
-    "OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "ORDER_MANAGER",
+    "OWNER", "SUPER_ADMIN", "ADMINISTRATOR", "MANAGER", "EMPLOYEE", "ORDER_MANAGER",
     "CONTENT_EDITOR", "MEDIA_MANAGER", "SERVICE_MANAGER", "SUPPORT_ADMIN", "READ_ONLY_ADMIN", "STAFF",
   ];
 
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeImgUrl = (u) => {
+    const s = String(u || "").trim();
+    if (!s || /^(javascript|vbscript|data\s*:\s*text\/html):/i.test(s)) return "assets/shop-gallery/shop-01.jpg";
+    return s;
+  };
   const clone = (v) => JSON.parse(JSON.stringify(v ?? {}));
 
   const state = {
@@ -156,6 +161,11 @@
       state.client.from("site_settings").select("*"),
       state.client.from("admin_profiles").select("*").order("created_at", { ascending: true }),
     ]);
+
+    const firstErr = [pRes, dRes, rRes, sRes, gRes, aRes, mRes, stRes].find((r) => r.error)?.error;
+    if (firstErr) {
+      setStatus(`Partial CMS read warning: ${firstErr.message}`, true);
+    }
 
     state.pages = pRes.data || [];
     state.drafts = dRes.data || [];
@@ -756,18 +766,13 @@
         sort_order: Number(document.getElementById("srvSortOrder").value || 1),
       };
       try {
-        if (id) {
-          const { error } = await state.client.from("services").update(payload).eq("id", id);
-          if (error) throw error;
-          setStatus("Service updated live.");
-        } else {
-          payload.slug = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
-          payload.icon = String(payload.sort_order).padStart(2, "0");
-          payload.is_active = true;
-          const { error } = await state.client.from("services").insert(payload);
-          if (error) throw error;
-          setStatus("Service added live.");
-        }
+        const cur = id ? state.services.find((x) => x.id === id) : null;
+        payload.id = id || undefined;
+        payload.slug = cur?.slug || (nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4));
+        payload.icon = cur?.icon || String(payload.sort_order).padStart(2, "0");
+        payload.is_active = cur ? cur.is_active !== false : true;
+        await callCmsFn({ action: "save_service", service: payload });
+        setStatus(id ? "Service updated live (audited)." : "Service added live (audited).");
         await loadAllCmsData();
         render();
       } catch (err) { setStatus(err.message, true); }
@@ -789,16 +794,24 @@
       document.getElementById("srvSortOrder").value = s.sort_order || 1;
     }));
     el.querySelectorAll("[data-toggle-srv]").forEach((b) => b.addEventListener("click", async () => {
-      await state.client.from("services").update({ is_active: b.dataset.active !== "true" }).eq("id", b.dataset.toggleSrv);
-      await loadAllCmsData();
-      render();
+      if (!canServices()) return setStatus("Read-only or service role required.", true);
+      const cur = state.services.find((x) => x.id === b.dataset.toggleSrv);
+      if (!cur) return;
+      try {
+        await callCmsFn({ action: "save_service", service: { ...cur, is_active: b.dataset.active !== "true" } });
+        await loadAllCmsData();
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
     el.querySelectorAll("[data-del-srv]").forEach((b) => b.addEventListener("click", async () => {
+      if (!canServices()) return setStatus("Service manager role required.", true);
       if (!confirm("Remove this service from the public website?")) return;
-      await state.client.from("services").update({ deleted_at: new Date().toISOString(), is_active: false }).eq("id", b.dataset.delSrv);
-      await loadAllCmsData();
-      setStatus("Service archived.");
-      render();
+      try {
+        await callCmsFn({ action: "delete_service", id: b.dataset.delSrv });
+        await loadAllCmsData();
+        setStatus("Service archived (audited).");
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
   }
 
@@ -838,13 +851,13 @@
               <div class="order">
                 <div class="order-top">
                   <div style="display:flex;gap:12px;align-items:center">
-                    <img src="${safe(g.image_path)}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #30415a">
+                    <img src="${safe(safeImgUrl(g.image_path))}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #30415a">
                     <div><strong>${safe(g.title?.en || "Photo")}</strong><div class="muted">${safe(g.caption?.en || "")} · #${g.sort_order} · ${g.is_active ? "Visible" : "Hidden"}</div></div>
                   </div>
                   <div class="status-actions">
-                    <button type="button" class="btn secondary small" data-edit-gal="${safe(g.id)}">Edit</button>
-                    <button type="button" class="btn secondary small" data-tog-gal="${safe(g.id)}" data-active="${g.is_active}">${g.is_active ? "Hide" : "Show"}</button>
-                    <button type="button" class="btn danger small" data-del-gal="${safe(g.id)}">Delete</button>
+                    <button type="button" class="btn secondary small" data-edit-gal="${safe(g.id)}" ${canMedia() ? "" : "disabled"}>Edit</button>
+                    <button type="button" class="btn secondary small" data-tog-gal="${safe(g.id)}" data-active="${g.is_active}" ${canMedia() ? "" : "disabled"}>${g.is_active ? "Hide" : "Show"}</button>
+                    <button type="button" class="btn danger small" data-del-gal="${safe(g.id)}" ${canMedia() ? "" : "disabled"}>Delete</button>
                   </div>
                 </div>
               </div>
@@ -869,26 +882,23 @@
     });
     document.getElementById("cmsGalForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!canMedia()) return setStatus("Media manager role required.", true);
       const id = document.getElementById("galEditId").value;
+      const cur = id ? state.gallery.find((x) => x.id === id) : null;
       const payload = {
-        image_path: document.getElementById("galImgPath").value.trim(),
+        id: id || undefined,
+        image_path: safeImgUrl(document.getElementById("galImgPath").value.trim()),
         title: { en: document.getElementById("galTitleEn").value.trim(), mr: document.getElementById("galTitleMr").value.trim(), hi: document.getElementById("galTitleHi").value.trim() },
         caption: { en: document.getElementById("galCapEn").value.trim() },
         alt_text: { en: document.getElementById("galAltEn").value.trim() },
         category: document.getElementById("galCategory").value.trim() || "Shop",
         sort_order: Number(document.getElementById("galOrder").value || 1),
+        is_active: cur ? cur.is_active !== false : true,
       };
       try {
-        if (id) {
-          const { error } = await state.client.from("gallery_items").update(payload).eq("id", id);
-          if (error) throw error;
-        } else {
-          payload.is_active = true;
-          const { error } = await state.client.from("gallery_items").insert(payload);
-          if (error) throw error;
-        }
+        await callCmsFn({ action: "save_gallery_item", item: payload });
         await loadAllCmsData();
-        setStatus("Gallery updated live.");
+        setStatus("Gallery updated live (audited).");
         render();
       } catch (err) { setStatus(err.message, true); }
     });
@@ -906,16 +916,24 @@
       document.getElementById("galAltEn").value = g.alt_text?.en || "";
     }));
     el.querySelectorAll("[data-tog-gal]").forEach((b) => b.addEventListener("click", async () => {
-      await state.client.from("gallery_items").update({ is_active: b.dataset.active !== "true" }).eq("id", b.dataset.togGal);
-      await loadAllCmsData();
-      render();
+      if (!canMedia()) return setStatus("Media manager role required.", true);
+      const cur = state.gallery.find((x) => x.id === b.dataset.togGal);
+      if (!cur) return;
+      try {
+        await callCmsFn({ action: "save_gallery_item", item: { ...cur, is_active: b.dataset.active !== "true" } });
+        await loadAllCmsData();
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
     el.querySelectorAll("[data-del-gal]").forEach((b) => b.addEventListener("click", async () => {
+      if (!canMedia()) return setStatus("Media manager role required.", true);
       if (!confirm("Delete this gallery item from the public website?")) return;
-      await state.client.from("gallery_items").update({ deleted_at: new Date().toISOString(), is_active: false }).eq("id", b.dataset.delGal);
-      await loadAllCmsData();
-      setStatus("Gallery item deleted.");
-      render();
+      try {
+        await callCmsFn({ action: "delete_gallery_item", id: b.dataset.delGal });
+        await loadAllCmsData();
+        setStatus("Gallery item deleted (audited).");
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
   }
 
@@ -962,8 +980,8 @@
                     <div class="muted">Lang: ${safe(a.language || "all")} · ${a.is_active ? "Active" : "Paused"}${a.ends_at ? " · Ends " + new Date(a.ends_at).toLocaleString("en-IN") : ""}</div>
                   </div>
                   <div class="status-actions">
-                    <button type="button" class="btn secondary small" data-tog-ann="${safe(a.id)}" data-active="${a.is_active}">${a.is_active ? "Pause" : "Activate"}</button>
-                    <button type="button" class="btn danger small" data-del-ann="${safe(a.id)}">Delete</button>
+                    <button type="button" class="btn secondary small" data-tog-ann="${safe(a.id)}" data-active="${a.is_active}" ${canDraft() ? "" : "disabled"}>${a.is_active ? "Pause" : "Activate"}</button>
+                    <button type="button" class="btn danger small" data-del-ann="${safe(a.id)}" ${canDraft() ? "" : "disabled"}>Delete</button>
                   </div>
                 </div>
               </div>
@@ -975,37 +993,51 @@
 
     document.getElementById("cmsAnn3Form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!canDraft()) return setStatus("Content editor role required.", true);
       const sVal = document.getElementById("annStartAt").value;
       const eVal = document.getElementById("annEndAt").value;
       const lblEn = document.getElementById("annBtnLabel").value.trim();
-      const { error } = await state.client.from("announcements").insert({
-        title: { en: document.getElementById("annTitleEn").value.trim(), mr: document.getElementById("annTitleMr").value.trim(), hi: document.getElementById("annTitleHi").value.trim() },
-        message: { en: document.getElementById("annMsgEn").value.trim(), mr: document.getElementById("annMsgMr").value.trim(), hi: document.getElementById("annMsgHi").value.trim() },
-        action_label: lblEn ? { en: lblEn } : {},
-        action_url: document.getElementById("annBtnUrl").value.trim() || null,
-        starts_at: sVal ? new Date(sVal).toISOString() : null,
-        ends_at: eVal ? new Date(eVal).toISOString() : null,
-        language: document.getElementById("annLang").value,
-        priority: Number(document.getElementById("annPriority").value || 0),
-        status: "PUBLISHED",
-        is_active: true,
-      });
-      if (error) return setStatus(error.message, true);
-      e.target.reset();
-      await loadAllCmsData();
-      setStatus("Announcement published.");
-      render();
+      try {
+        await callCmsFn({
+          action: "save_announcement",
+          announcement: {
+            title: { en: document.getElementById("annTitleEn").value.trim(), mr: document.getElementById("annTitleMr").value.trim(), hi: document.getElementById("annTitleHi").value.trim() },
+            message: { en: document.getElementById("annMsgEn").value.trim(), mr: document.getElementById("annMsgMr").value.trim(), hi: document.getElementById("annMsgHi").value.trim() },
+            action_label: lblEn ? { en: lblEn } : {},
+            action_url: document.getElementById("annBtnUrl").value.trim() || null,
+            starts_at: sVal ? new Date(sVal).toISOString() : null,
+            ends_at: eVal ? new Date(eVal).toISOString() : null,
+            language: document.getElementById("annLang").value,
+            priority: Number(document.getElementById("annPriority").value || 0),
+            status: "PUBLISHED",
+            is_active: true,
+          },
+        });
+        e.target.reset();
+        await loadAllCmsData();
+        setStatus("Announcement published (audited).");
+        render();
+      } catch (err) { setStatus(err.message, true); }
     });
     el.querySelectorAll("[data-tog-ann]").forEach((b) => b.addEventListener("click", async () => {
-      await state.client.from("announcements").update({ is_active: b.dataset.active !== "true" }).eq("id", b.dataset.togAnn);
-      await loadAllCmsData();
-      render();
+      if (!canDraft()) return setStatus("Content editor role required.", true);
+      const cur = state.announcements.find((x) => x.id === b.dataset.togAnn);
+      if (!cur) return;
+      try {
+        await callCmsFn({ action: "save_announcement", announcement: { ...cur, is_active: b.dataset.active !== "true" } });
+        await loadAllCmsData();
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
     el.querySelectorAll("[data-del-ann]").forEach((b) => b.addEventListener("click", async () => {
+      if (!canDraft()) return setStatus("Content editor role required.", true);
       if (!confirm("Delete this announcement?")) return;
-      await state.client.from("announcements").update({ deleted_at: new Date().toISOString(), is_active: false }).eq("id", b.dataset.delAnn);
-      await loadAllCmsData();
-      render();
+      try {
+        await callCmsFn({ action: "delete_announcement", id: b.dataset.delAnn });
+        await loadAllCmsData();
+        setStatus("Announcement deleted (audited).");
+        render();
+      } catch (err) { setStatus(err.message, true); }
     }));
   }
 

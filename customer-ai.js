@@ -123,6 +123,8 @@
           const parsed = JSON.parse(localStorage.getItem(k) || "null");
           if (parsed && parsed.access_token) {
             return {
+              storageKey: k,
+              raw: parsed,
               token: parsed.access_token,
               refreshToken: parsed.refresh_token || null,
               expiresAt: Number(parsed.expires_at || 0),
@@ -158,6 +160,17 @@
         if (r.ok) {
           const refreshed = await r.json().catch(() => null);
           if (refreshed?.access_token) {
+            try {
+              const updatedSession = {
+                ...(stored.raw || {}),
+                access_token: refreshed.access_token,
+                refresh_token: refreshed.refresh_token || stored.refreshToken,
+                expires_in: refreshed.expires_in || 3600,
+                expires_at: Math.floor(Date.now() / 1000) + Number(refreshed.expires_in || 3600),
+                user: refreshed.user || stored.user || null,
+              };
+              localStorage.setItem(stored.storageKey, JSON.stringify(updatedSession));
+            } catch (_) {}
             return { token: refreshed.access_token, authenticated: true };
           }
         }

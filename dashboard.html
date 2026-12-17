@@ -17,13 +17,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5.1.1">
+  <link rel="stylesheet" href="style.css?v=6.0.0">
   <script src="config.js"></script>
+  <script src="shared-utils.js?v=6.0.0" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js?v=3.0.0" defer></script>
-  <script src="script.js?v=5.1.0" defer></script>
-  <script src="pwa.js?v=5.1.1" defer></script>
-  <script src="customer-ai.js?v=5.1.0" defer></script>
+  <script src="auth.js?v=6.0.0" defer></script>
+  <script src="script.js?v=6.0.0" defer></script>
+  <script src="pwa.js?v=6.0.0" defer></script>
+  <script src="customer-ai.js?v=6.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
   </script>
@@ -595,8 +596,21 @@
         if (!area) return;
         const win = window.open("", "_blank", "width=700,height=650");
         if (!win) { window.print(); return; }
-        win.document.write(`<!doctype html><html><head><title>Receipt - ${escapeHtml(activeModalItem?.ref || "")}</title><style>body{font-family:sans-serif;padding:30px;color:#071a33}h1{margin:0 0 6px}p{margin:0 0 20px;color:#555}.dash-receipt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:2px solid #071a33;padding-top:16px}.dash-receipt-grid div{padding:8px;background:#f7f9fc;border-radius:6px}span{display:block;font-size:12px;color:#666}strong{font-size:14px}</style></head><body><h1>Gurukrupa Xerox &amp; Soham Multiservices</h1><p>Plot No. 48, Balaji Nagar, New Bhokardan, Maharashtra – 431114 · Receipt</p>${area.innerHTML}<script>window.print();<\/script></body></html>`);
-        win.document.close();
+        const doc = win.document;
+        doc.open();
+        doc.write("<!doctype html><html><head><meta charset='utf-8'></head><body></body></html>");
+        doc.close();
+        doc.title = `Receipt - ${activeModalItem?.ref || ""}`;
+        const styleEl = doc.createElement("style");
+        styleEl.textContent = "body{font-family:sans-serif;padding:30px;color:#071a33}h1{margin:0 0 6px}p{margin:0 0 20px;color:#555}.dash-receipt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:2px solid #071a33;padding-top:16px}.dash-receipt-grid div{padding:8px;background:#f7f9fc;border-radius:6px}span{display:block;font-size:12px;color:#666}strong{font-size:14px}";
+        doc.head.appendChild(styleEl);
+        const h1 = doc.createElement("h1");
+        h1.textContent = "Gurukrupa Xerox & Soham Multiservices";
+        const p = doc.createElement("p");
+        p.textContent = "Plot No. 48, Balaji Nagar, New Bhokardan, Maharashtra – 431114 · Receipt";
+        doc.body.append(h1, p, doc.importNode(area, true));
+        win.focus();
+        setTimeout(() => win.print(), 150);
       });
       document.getElementById("modalReorderBtn").addEventListener("click", () => {
         if (activeModalItem) reorderItem(activeModalItem.raw);

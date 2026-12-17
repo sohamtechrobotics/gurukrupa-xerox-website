@@ -3094,9 +3094,6 @@ html[data-theme="dark"] .upload-information .info-icon {
 .dash-timeline li span { font-size: 0.8rem; color: var(--muted); }
 .dash-modal-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid #edf0f4; }
 
-.cms-announcement-bar { background: linear-gradient(90deg, #071a33, #102b4c); color: #f5ebd6; text-align: center; padding: 10px 5%; font-size: 0.88rem; border-bottom: 1px solid rgba(217, 185, 120, 0.35); }
-.cms-announcement-bar strong { color: #f0cc83; margin-right: 8px; }
-
 html[data-theme="dark"] .auth-card,
 html[data-theme="dark"] .dash-stat-card,
 html[data-theme="dark"] .dash-card,
