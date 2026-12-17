@@ -578,6 +578,8 @@
   function render() {
     const root = mountContainer();
     const c = COPY[state.language] || COPY.en;
+    root.classList.toggle("gkx-ai-has-whatsapp", Boolean(document.querySelector(".floating-whatsapp")));
+    root.classList.toggle("is-open", state.open);
     root.textContent = "";
 
     if (!state.open) {
@@ -690,13 +692,26 @@
       const rawLines = String(m.content || "").split(/\r?\n/);
       rawLines.forEach((rawLine, lineIdx) => {
         if (lineIdx > 0) bubble.appendChild(document.createElement("br"));
-        let line = rawLine.replace(/^#{1,4}\s+/, "").replace(/^\*\s+/, "• ");
-        const parts = line.split(/(\*\*[^*]+\*\*)/g);
+        const line = rawLine.replace(/^#{1,4}\s+/, "").replace(/^\*\s+/, "• ");
+        const parts = line.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
         parts.forEach((seg) => {
+          if (!seg) return;
           if (seg.startsWith("**") && seg.endsWith("**") && seg.length > 4) {
             bubble.appendChild(el("strong", "", seg.slice(2, -2)));
-          } else if (seg) {
-            bubble.appendChild(document.createTextNode(seg));
+          } else {
+            const linkMatch = seg.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+            if (linkMatch) {
+              const targetHref = safeHref(linkMatch[2], "");
+              if (targetHref) {
+                const linkEl = el("a", "gkx-ai-inline-link", linkMatch[1]);
+                linkEl.href = targetHref;
+                bubble.appendChild(linkEl);
+              } else {
+                bubble.appendChild(document.createTextNode(linkMatch[1]));
+              }
+            } else {
+              bubble.appendChild(document.createTextNode(seg.replace(/\*([^*\n]{2,120})\*/g, "$1")));
+            }
           }
         });
       });

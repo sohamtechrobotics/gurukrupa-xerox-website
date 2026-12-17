@@ -3738,8 +3738,21 @@ html[data-theme="dark"] .menu-toggle span {
   position: fixed;
   right: 20px;
   bottom: 20px;
-  z-index: 950;
+  z-index: 2050;
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.gkx-ai-widget-root.gkx-ai-has-whatsapp:not(.is-open) {
+  right: 25px;
+  bottom: 88px;
+}
+
+.gkx-ai-widget-root.is-open {
+  z-index: 2100;
+}
+
+body.gkx-modal-open .gkx-ai-widget-root {
+  z-index: 1900;
 }
 
 .gkx-ai-launcher {
@@ -3774,7 +3787,9 @@ html[data-theme="dark"] .menu-toggle span {
 }
 
 .gkx-ai-panel {
-  width: min(410px, calc(100vw - 24px));
+  width: min(410px, calc(100vw - 40px));
+  max-width: 100%;
+  box-sizing: border-box;
   height: min(620px, calc(100vh - 36px));
   display: flex;
   flex-direction: column;
@@ -3784,6 +3799,16 @@ html[data-theme="dark"] .menu-toggle span {
   color: #16253b;
   border: 1px solid #d9e1ec;
   box-shadow: 0 22px 60px rgba(7, 26, 51, 0.28);
+}
+
+.gkx-ai-inline-link {
+  color: #1d4e89;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+html[data-theme="dark"] .gkx-ai-inline-link {
+  color: #9bc5ff;
 }
 
 .gkx-ai-header {
@@ -4230,8 +4255,18 @@ html[data-theme="dark"] .gkx-ai-send-btn {
     right: 12px;
     bottom: 12px;
   }
+  .gkx-ai-widget-root.gkx-ai-has-whatsapp:not(.is-open) {
+    right: 15px;
+    bottom: 78px;
+  }
+  .gkx-ai-widget-root.is-open {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
   .gkx-ai-panel {
-    width: calc(100vw - 24px);
+    width: 100%;
+    max-width: 100%;
     height: min(76vh, 560px);
   }
   .gkx-ai-launcher {
