@@ -112,7 +112,7 @@
 
   function safeHref(raw, fallback = "contact.html") {
     const s = String(raw || "").trim();
-    if (/^[a-z0-9-]+\.html(\?[a-z0-9_=&-]+)?(#[a-z0-9_-]+)?$/i.test(s)) return s;
+    if (/^[a-z0-9-]+\.html(\?[a-z0-9_.=&-]+)?(#[a-z0-9_-]+)?$/i.test(s)) return s;
     return fallback;
   }
 
