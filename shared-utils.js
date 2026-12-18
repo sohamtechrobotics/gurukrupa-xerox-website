@@ -54,6 +54,32 @@
     };
   }
 
+  // Safe migration cleanup for users with previously installed Gurukrupa Website 5.1/6.0 PWA workers/caches.
+  // Leaves Supabase auth sessions, user theme/language preferences, and app storage strictly untouched.
+  function cleanupLegacyWebsitePwa() {
+    try {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => {
+            if (!reg.scope || reg.scope.startsWith(location.origin)) {
+              reg.unregister().catch(() => {});
+            }
+          });
+        }).catch(() => {});
+      }
+      if ("caches" in window) {
+        caches.keys().then((keys) => {
+          keys
+            .filter((k) => /^gkx-(static|pages|images)-/i.test(k))
+            .forEach((k) => { caches.delete(k).catch(() => {}); });
+        }).catch(() => {});
+      }
+      localStorage.removeItem("gkx_pwa_install_dismissed_at");
+    } catch (_) {}
+  }
+
+  cleanupLegacyWebsitePwa();
+
   window.GKXUtils = {
     escapeHtml,
     safeUrl,
