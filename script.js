@@ -594,7 +594,8 @@ document.addEventListener("DOMContentLoaded", () => {
       "gallery.html": navLabels[3],
       "contact.html": navLabels[4],
       "print-online.html": navPrintLabel,
-      "track-order.html": lang === "mr" ? "ऑर्डरची स्थिती पाहा" : lang === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"
+      "track-order.html": lang === "mr" ? "ऑर्डरची स्थिती पाहा" : lang === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order",
+      "download-app.html": lang === "mr" ? "अॅप डाउनलोड करा" : lang === "hi" ? "ऐप डाउनलोड करें" : "Download App"
     };
     $$("#navLinks a").forEach(link => {
       if (link.hasAttribute("data-nav-account")) return;
@@ -700,6 +701,37 @@ document.addEventListener("DOMContentLoaded", () => {
     put(".footer-brand > p", t.footerDescription);
     put(".footer-contact p", t.footerAddress);
 
+    const homeDlLink = document.querySelector('.footer-links a[href="download-app.html"]');
+    if (homeDlLink) {
+      homeDlLink.textContent = language === "mr" ? "अॅप डाउनलोड करा" : language === "hi" ? "ऐप डाउनलोड करें" : "Download App";
+    }
+
+    const dlSec = document.getElementById("download-app");
+    if (dlSec) {
+      const lbl = dlSec.querySelector(".section-label");
+      const h2 = dlSec.querySelector("h2");
+      const desc = dlSec.querySelector(".dl-qr-copy > p:not(.dl-qr-url)");
+      const ctaMain = dlSec.querySelector(".dl-btn-gold");
+      const ctaSub = dlSec.querySelector(".dl-btn-outline-dark");
+      if (lbl) lbl.textContent = language === "mr" ? "अधिकृत अँड्रॉइड अ‍ॅप" : language === "hi" ? "आधिकारिक एंड्रॉइड ऐप" : "OFFICIAL ANDROID APP";
+      if (h2) {
+        h2.innerHTML = language === "mr"
+          ? "गुरुकृपा झेरॉक्स<br><span>आणि सोहम मल्टीसर्व्हिसेस.</span>"
+          : language === "hi"
+            ? "गुरुकृपा ज़ेरॉक्स<br><span>एंड सोहम मल्टीसर्विसेज।</span>"
+            : "GURUKRUPA XEROX<br><span>AND SOHAM MULTISERVICES.</span>";
+      }
+      if (desc) {
+        desc.textContent = language === "mr"
+          ? "ऑनलाइन प्रिंटिंग, थेट ऑर्डर ट्रॅकिंग, UPI पेमेंट पडताळणी, मराठी/हिंदी/इंग्रजी AI सहाय्य आणि व्यवसाय व्यवस्थापनासाठी अधिकृत अँड्रॉइड अ‍ॅप डाउनलोड करा (थेट APK · v1.0.0 · 101.6 MiB)."
+          : language === "hi"
+            ? "ऑनलाइन प्रिंटिंग, लाइव ऑर्डर ट्रैकिंग, UPI पेमेंट सत्यापन, बहुभाषी AI सहायता और बिज़नेस मैनेजमेंट के लिए आधिकारिक एंड्रॉइड ऐप डाउनलोड करें (डायरेक्ट APK · v1.0.0 · 101.6 MiB)।"
+            : "Print Online, upload PDFs & camera scans, track orders live, verify PhonePe UTR status, ask Gurukrupa AI in EN/मराठी/हिन्दी, or manage all 18 shop operations from one native Android app. Direct APK (v1.0.0 · 101.6 MiB · not on Google Play Store).";
+      }
+      if (ctaMain) ctaMain.innerHTML = (language === "mr" ? "Android अ‍ॅप डाउनलोड करा (.apk)" : language === "hi" ? "Android ऐप डाउनलोड करें (.apk)" : "Download Android App (.apk)") + " <span>↓</span>";
+      if (ctaSub) ctaSub.textContent = language === "mr" ? "स्थापना मार्गदर्शक पहा ↗" : language === "hi" ? "इंस्टॉल गाइड देखें ↗" : "Install Guide & Details ↗";
+    }
+
     const bottom = $(".footer-bottom");
     if (bottom) {
       const spans = $$(":scope > span", bottom);
@@ -756,6 +788,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "contact.html": t.footerQuick[4],
         "print-online.html": t.footerQuick[5],
         "track-order.html": language === "mr" ? "ऑर्डरची स्थिती पाहा" : language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order",
+        "download-app.html": language === "mr" ? "अॅप डाउनलोड करा" : language === "hi" ? "ऐप डाउनलोड करें" : "Download App",
         "policies.html": language === "mr" ? "नेहमीचे प्रश्न आणि धोरणे" : language === "hi" ? "प्रश्न और नीतियाँ" : "FAQs & Policies"
       };
       $$("a", footerGroups[0]).forEach(link => {
