@@ -17,7 +17,7 @@
   <meta property="og:title" content="Print Online | Gurukrupa Xerox & Soham Multiservices">
   <meta property="og:description" content="Upload documents, preview print settings, and submit your Print Online order for collection at Gurukrupa Xerox, New Bhokardan.">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="style.css?v=6.1.0">
+  <link rel="stylesheet" href="style.css?v=6.3.0">
   <script src="config.js"></script>
   <script src="vendor/qrcode-generator.js?v=6.2.1"></script>
   <script src="upi-qr.js?v=6.2.1"></script>
@@ -28,6 +28,12 @@
   <script src="script.js?v=6.1.1" defer></script>
   <script src="customer-ai.js?v=6.0.0" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="vendor/pdf-lib.min.js?v=6.3.0" defer></script>
+  <script src="studio-pdf.js?v=6.3.0" defer></script>
+  <script src="studio-image.js?v=6.3.0" defer></script>
+  <script src="studio-ocr.js?v=6.3.0" defer></script>
+  <script src="studio-ai.js?v=6.3.0" defer></script>
+  <script src="studio-ui.js?v=6.3.0" defer></script>
  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
 <link rel="icon" type="image/png" href="assets/gurukrupa-favicon.png?v=2">
 <script>
@@ -216,6 +222,354 @@
           PDF page counts are read automatically. Each JPG or PNG counts as one page.
           Word files must be saved as PDF before upload so the page count and price are accurate.
         </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- AI-POWERED DOCUMENT STUDIO -->
+  <section class="print-studio-section" id="printStudioWorkspace" aria-labelledby="studioMainHeading">
+    <div class="studio-header-row">
+      <div>
+        <span class="studio-eyebrow">STAGE 01B — AI DOCUMENT &amp; PHOTO STUDIO (FREE IN-BROWSER PREPARATION)</span>
+        <h2 id="studioMainHeading">Edit PDFs, arrange photo sheets &amp; enhance scans before printing</h2>
+        <p class="studio-subcopy">
+          Your original uploads remain untouched. Document editing, inverting, N-up layout, photo sheet packing, scan cleanup and OCR run securely inside your browser at zero extra tool charge — normal print pricing applies only to your final output pages.
+        </p>
+      </div>
+      <div class="studio-top-actions">
+        <label class="studio-upload-more-btn" for="studioExtraInput">
+          <span>+ Add Files / Photos (up to 40)</span>
+          <input type="file" id="studioExtraInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>
+        </label>
+      </div>
+    </div>
+
+    <div class="studio-empty-banner" id="studioEmptyBanner">
+      <strong>Upload a PDF or image in Stage 01 above (or click "+ Add Files / Photos") to launch the Studio workspace.</strong>
+      <span>Supports multi-photo passport/A4 sheets (20+ photos), dark-mode PDF inversion, ink-saving cleanup, N-up sheets, scan deskewing, and local OCR.</span>
+    </div>
+
+    <div class="studio-editor-grid hidden" id="studioEditorGrid">
+      <!-- Top Studio Action Toolbar -->
+      <div class="studio-toolbar" role="toolbar" aria-label="Document Studio actions">
+        <div class="studio-toolbar-group">
+          <button type="button" class="studio-btn-ghost" id="studioUndoBtn" disabled title="Undo last edit">↩ Undo</button>
+          <button type="button" class="studio-btn-ghost" id="studioRedoBtn" disabled title="Redo edit">↪ Redo</button>
+          <button type="button" class="studio-btn-ghost" id="studioResetBtn" title="Restore original uploaded files">⟲ Reset Original</button>
+        </div>
+        <div class="studio-toolbar-group studio-compare-toggle" role="group" aria-label="Compare mode">
+          <button type="button" class="studio-seg-btn is-active" data-compare-mode="edited">Edited Only</button>
+          <button type="button" class="studio-seg-btn" data-compare-mode="split">Side-by-Side Original</button>
+        </div>
+        <div class="studio-toolbar-group">
+          <button type="button" class="studio-btn-secondary" id="studioDownloadBtn">⬇ Export Edited File</button>
+          <button type="button" class="studio-btn-gold" id="studioApproveOrderBtn">✓ Use Edited Output for Print ↓</button>
+        </div>
+      </div>
+
+      <div class="studio-progress-wrap hidden" id="studioProgressWrap" aria-live="polite">
+        <div class="studio-progress-track">
+          <div class="studio-progress-fill" id="studioProgressFill" style="width: 0%;"></div>
+        </div>
+        <span class="studio-progress-text" id="studioProgressText">Processing…</span>
+      </div>
+
+      <div class="studio-notice info" id="studioNotice" role="status" aria-live="polite">
+        Your original file is preserved safely. Select a tool or ask the AI Assistant below.
+      </div>
+
+      <!-- Studio File Tabs & Meta Badges -->
+      <div class="studio-meta-bar">
+        <div class="studio-file-tabs" id="studioFileTabs"></div>
+        <div class="studio-badges-row">
+          <span class="studio-badge studio-badge-orig" id="studioOriginalBadge">Originals preserved</span>
+          <span class="studio-badge studio-badge-edit" id="studioEditedBadge">Edited ready</span>
+          <span class="studio-badge studio-badge-dim" id="studioDimInfo">—</span>
+        </div>
+      </div>
+
+      <!-- 3-Column Studio Workspace -->
+      <div class="studio-workbench">
+        <!-- Left Rail: Page Thumbnails & Reorder/Rotate/Delete -->
+        <aside class="studio-thumb-rail" aria-label="Page thumbnails">
+          <div class="studio-rail-title">Pages &amp; Order</div>
+          <div class="studio-thumb-list" id="studioThumbList"></div>
+        </aside>
+
+        <!-- Center Stage: Original / Edited Large Canvas Preview -->
+        <div class="studio-stage">
+          <div class="studio-canvas-compare">
+            <div class="studio-canvas-pane hidden" id="studioOriginalPane">
+              <div class="studio-pane-label">Original Uploaded File</div>
+              <div class="studio-canvas-scroll">
+                <canvas id="studioOriginalCanvas"></canvas>
+              </div>
+            </div>
+            <div class="studio-canvas-pane is-primary">
+              <div class="studio-pane-label">Edited Print Output</div>
+              <div class="studio-canvas-scroll">
+                <canvas id="studioPreviewCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="studio-pager">
+            <button type="button" class="studio-btn-ghost" id="studioPrevPage">← Previous Page</button>
+            <span id="studioPageIndicator">Page 1 of 1</span>
+            <button type="button" class="studio-btn-ghost" id="studioNextPage">Next Page →</button>
+          </div>
+        </div>
+
+        <!-- Right Dock: Tabbed AI + PDF + Photo/Image + Scan & OCR Tools -->
+        <aside class="studio-tools-dock" aria-label="Editing and AI tools">
+          <div class="studio-dock-tabs" role="tablist">
+            <button type="button" class="studio-dock-tab is-active" data-studio-tab="ai" role="tab">✨ AI Assistant</button>
+            <button type="button" class="studio-dock-tab" data-studio-tab="pdf" role="tab">📄 PDF Tools</button>
+            <button type="button" class="studio-dock-tab" data-studio-tab="image" role="tab">🖼 Photos &amp; A4</button>
+            <button type="button" class="studio-dock-tab" data-studio-tab="scan" role="tab">📷 Scan &amp; OCR</button>
+          </div>
+
+          <!-- TAB 1: AI DOCUMENT ASSISTANT -->
+          <div class="studio-dock-panel" data-studio-panel="ai">
+            <div class="studio-ai-header">
+              <strong>AI Document Preparation Assistant</strong>
+              <span class="studio-ai-mode-badge" id="studioAiModeBadge">Local Operation Planner</span>
+            </div>
+            <p class="studio-hint">
+              Describe what you want in plain English, Marathi or Hindi. The AI inspects file metadata (never leaks file contents unless cloud AI text-planning is active), confirms ambiguous details, and runs deterministic edits you can preview and Undo.
+            </p>
+            <div class="studio-ai-chips">
+              <button type="button" class="studio-chip-btn" data-ai-chip="Invert this PDF so backgrounds are white and text is dark">White bg / dark text</button>
+              <button type="button" class="studio-chip-btn" data-ai-chip="Put four pages on one A4 sheet">4 pages per A4</button>
+              <button type="button" class="studio-chip-btn" data-ai-chip="Make this document use less printer ink">Eco-ink B&amp;W</button>
+              <button type="button" class="studio-chip-btn" data-ai-chip="Arrange uploaded photos on A4 passport sheets, 8 copies of each">Passport A4 (8 each)</button>
+              <button type="button" class="studio-chip-btn" data-ai-chip="Remove blank pages and enhance contrast for clean printing">Clean scans &amp; blanks</button>
+            </div>
+            <div class="studio-ai-stream" id="studioAiStream">
+              <div class="studio-ai-msg studio-ai-assistant">
+                <p>Namaste! Upload your PDF, scanned notes, or photos and tell me how to prepare them for printing — for example: <em>"Invert dark slides to white paper"</em> or <em>"Arrange 20 photos on A4, 8 copies each"</em>.</p>
+              </div>
+            </div>
+            <form class="studio-ai-form" id="studioAiForm">
+              <input type="text" id="studioAiInput" placeholder="e.g., Invert this PDF / 4-up A4 / Remove blank pages…" autocomplete="off">
+              <button type="submit" class="studio-btn-gold" id="studioAiSendBtn" data-studio-op>Run AI</button>
+            </form>
+          </div>
+
+          <!-- TAB 2: PDF TOOLS -->
+          <div class="studio-dock-panel hidden" data-studio-panel="pdf">
+            <div class="studio-tool-group">
+              <h4>Colour Inversion &amp; Ink Saving</h4>
+              <p class="studio-hint">Full RGB inverts every colour; Smart Mode targets dark slide/note backgrounds to save toner (always verify preview).</p>
+              <div class="studio-btn-stack">
+                <button type="button" class="studio-op-btn" id="opInvertFullBtn" data-studio-op>Invert Colours (Full RGB)</button>
+                <div class="studio-inline-control">
+                  <label for="invertContrastRange">Smart contrast</label>
+                  <input type="range" id="invertContrastRange" min="0.9" max="1.6" step="0.05" value="1.15">
+                  <button type="button" class="studio-op-btn is-accent" id="opInvertSmartBtn" data-studio-op>Smart White Bg / Black Text</button>
+                </div>
+                <button type="button" class="studio-op-btn" id="opGrayscaleBtn" data-studio-op>Convert to Grayscale</button>
+                <div class="studio-inline-control">
+                  <label for="bwThresholdRange">B&amp;W threshold</label>
+                  <input type="range" id="bwThresholdRange" min="90" max="220" step="5" value="165">
+                  <button type="button" class="studio-op-btn" id="opBwBtn" data-studio-op>Convert to Crisp B&amp;W</button>
+                </div>
+                <button type="button" class="studio-op-btn" id="opEcoInkBtn" data-studio-op>Printer-Friendly Eco Ink</button>
+              </div>
+            </div>
+
+            <div class="studio-tool-group">
+              <h4>Organize, Merge &amp; Split PDFs</h4>
+              <div class="studio-btn-grid">
+                <button type="button" class="studio-op-btn" id="opMergeBtn" data-studio-op>Merge All PDFs</button>
+                <button type="button" class="studio-op-btn" id="opImgToPdfBtn" data-studio-op>Images → PDF</button>
+                <button type="button" class="studio-op-btn" id="opPdfToImgBtn" data-studio-op>PDF → PNG Images</button>
+              </div>
+              <div class="studio-field-row">
+                <label for="pdfRangeInput">Pages (e.g. 1-3, 5)</label>
+                <input type="text" id="pdfRangeInput" placeholder="e.g. 1-3, 5">
+                <div class="studio-btn-row">
+                  <button type="button" class="studio-op-btn" id="opExtractBtn" data-studio-op>Extract Pages</button>
+                  <button type="button" class="studio-op-btn" id="opDeletePagesBtn" data-studio-op>Delete Pages</button>
+                </div>
+              </div>
+              <div class="studio-field-row">
+                <label for="pdfSplitInput">Split ranges (comma groups)</label>
+                <input type="text" id="pdfSplitInput" placeholder="e.g. 1-4, 5-8">
+                <button type="button" class="studio-op-btn" id="opSplitBtn" data-studio-op>Split PDF into Parts</button>
+              </div>
+            </div>
+
+            <div class="studio-tool-group">
+              <h4>Rotate, Page Numbers &amp; Watermark</h4>
+              <div class="studio-inline-control">
+                <select id="rotateDegreesSelect" aria-label="Rotation angle">
+                  <option value="90">Rotate 90° CW</option>
+                  <option value="180">Rotate 180°</option>
+                  <option value="270">Rotate 90° CCW</option>
+                </select>
+                <button type="button" class="studio-op-btn" id="opRotatePageBtn" data-studio-op>Rotate Page</button>
+                <button type="button" class="studio-op-btn" id="opRotateAllBtn" data-studio-op>Rotate All</button>
+              </div>
+              <div class="studio-inline-control">
+                <select id="pageNumPosition" aria-label="Page number position">
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+                <input type="text" id="pageNumFormat" value="Page {n} of {total}" aria-label="Page number format">
+                <button type="button" class="studio-op-btn" id="opPageNumbersBtn" data-studio-op>Add Numbers</button>
+              </div>
+              <div class="studio-field-row">
+                <input type="text" id="watermarkTextInput" placeholder="Watermark text (e.g. CONFIDENTIAL)">
+                <div class="studio-inline-control">
+                  <label for="watermarkOpacityRange">Opacity</label>
+                  <input type="range" id="watermarkOpacityRange" min="0.08" max="0.6" step="0.04" value="0.2">
+                  <label class="studio-chk"><input type="checkbox" id="watermarkTiledChk"> Tiled</label>
+                </div>
+                <button type="button" class="studio-op-btn" id="opTextWatermarkBtn" data-studio-op>Add Text Watermark</button>
+              </div>
+              <div class="studio-inline-control">
+                <input type="file" id="watermarkImgInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-label="Watermark image">
+                <button type="button" class="studio-op-btn" id="opImgWatermarkBtn" data-studio-op>Apply Image Watermark</button>
+              </div>
+            </div>
+
+            <div class="studio-tool-group">
+              <h4>N-Up Sheet, Size, Compression &amp; Blank Cleanup</h4>
+              <div class="studio-inline-control">
+                <select id="studioNupSelect" aria-label="Pages per sheet">
+                  <option value="2">2 pages / A4</option>
+                  <option value="4" selected>4 pages / A4</option>
+                  <option value="6">6 pages / A4</option>
+                  <option value="9">9 pages / A4</option>
+                </select>
+                <label class="studio-chk"><input type="checkbox" id="studioNupBorderChk" checked> Borders</label>
+                <button type="button" class="studio-op-btn is-accent" id="opNupBtn" data-studio-op>Impose N-Up</button>
+              </div>
+              <div class="studio-inline-control">
+                <select id="studioPageSizeSelect" aria-label="Target page size">
+                  <option value="A4" selected>A4</option>
+                  <option value="Letter">Letter</option>
+                  <option value="Legal">Legal</option>
+                  <option value="A5">A5</option>
+                </select>
+                <input type="number" id="studioPageMarginMm" value="10" min="0" max="40" step="1" aria-label="Margin mm">
+                <button type="button" class="studio-op-btn" id="opPageSizeBtn" data-studio-op>Resize &amp; Margins</button>
+              </div>
+              <div class="studio-inline-control">
+                <select id="compressPreset" aria-label="Compression level">
+                  <option value="140">Balanced (140 DPI)</option>
+                  <option value="110" selected>Compact (110 DPI)</option>
+                  <option value="85">Smallest Size (85 DPI)</option>
+                </select>
+                <button type="button" class="studio-op-btn" id="opCompressBtn" data-studio-op>Compress PDF</button>
+              </div>
+              <div class="studio-inline-control">
+                <label for="blankThresholdRange">Blank ink %</label>
+                <input type="range" id="blankThresholdRange" min="0.1" max="1.5" step="0.05" value="0.35">
+                <button type="button" class="studio-op-btn" id="opRemoveBlanksBtn" data-studio-op>Remove Blank Pages</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: IMAGE & MULTI-PHOTO A4 SHEET STUDIO -->
+          <div class="studio-dock-panel hidden" data-studio-panel="image">
+            <div class="studio-tool-group">
+              <h4>Multi-Photo &amp; Passport A4 Sheet Builder</h4>
+              <p class="studio-hint">Pack multiple uploaded photos with exact copies, Indian passport/stamp presets, cutting guides and margins onto A4 sheets.</p>
+              <div class="studio-field-row">
+                <label for="photoPresetSelect">Photo Print Size</label>
+                <select id="photoPresetSelect">
+                  <option value="passport_in" selected>Indian Passport (35 × 45 mm)</option>
+                  <option value="stamp_in">Stamp Size (20 × 25 mm)</option>
+                  <option value="photo_2x2">2 × 2 inch (51 × 51 mm)</option>
+                  <option value="a4_2up">2 Photos / A4 Sheet (90 × 125 mm)</option>
+                  <option value="a4_4up">4 Photos / A4 Sheet (88 × 128 mm)</option>
+                  <option value="a4_6up">6 Photos / A4 Sheet (88 × 85 mm)</option>
+                  <option value="custom">Custom Width × Height (mm)</option>
+                </select>
+              </div>
+              <div class="studio-inline-control hidden" id="photoCustomDimsWrap">
+                <label>W (mm)<input type="number" id="photoCustomW" value="35" min="10" max="200"></label>
+                <label>H (mm)<input type="number" id="photoCustomH" value="45" min="10" max="280"></label>
+              </div>
+              <div class="studio-grid-3">
+                <label>Copies each<input type="number" id="photoCopiesInput" value="8" min="1" max="100"></label>
+                <label>Gap (mm)<input type="number" id="photoSpacingInput" value="3" min="0" max="20"></label>
+                <label>Margin (mm)<input type="number" id="photoMarginInput" value="8" min="2" max="25"></label>
+              </div>
+              <label class="studio-chk"><input type="checkbox" id="photoCuttingGuides" checked> Include corner cutting guides</label>
+              <button type="button" class="studio-op-btn is-accent" id="opBuildPhotoSheetBtn" data-studio-op>Generate A4 Photo Sheet PDF</button>
+            </div>
+
+            <div class="studio-tool-group">
+              <h4>Single Image Adjustments &amp; Conversion</h4>
+              <div class="studio-slider-row">
+                <label for="imgBrightRange">Brightness</label>
+                <input type="range" id="imgBrightRange" min="-60" max="60" step="5" value="0">
+              </div>
+              <div class="studio-slider-row">
+                <label for="imgContrastRange">Contrast</label>
+                <input type="range" id="imgContrastRange" min="-50" max="60" step="5" value="0">
+              </div>
+              <div class="studio-slider-row">
+                <label for="imgAngleRange">Straighten Angle (°)</label>
+                <input type="range" id="imgAngleRange" min="-15" max="15" step="0.5" value="0">
+              </div>
+              <div class="studio-inline-control">
+                <label class="studio-chk"><input type="checkbox" id="imgWhitenChk"> Whiten bg</label>
+                <label class="studio-chk"><input type="checkbox" id="imgGrayChk"> Grayscale</label>
+                <button type="button" class="studio-op-btn" id="opApplyImgAdjustBtn" data-studio-op>Apply Adjustments</button>
+              </div>
+              <div class="studio-inline-control">
+                <input type="number" id="imgCropPctInput" value="5" min="1" max="30" aria-label="Trim margin percentage">
+                <button type="button" class="studio-op-btn" id="opCropMarginsBtn" data-studio-op>Trim Margin %</button>
+              </div>
+              <div class="studio-inline-control">
+                <input type="number" id="imgResizeWidth" value="1200" min="100" max="4000" aria-label="Target width px">
+                <button type="button" class="studio-op-btn" id="opResizeImgBtn" data-studio-op>Resize Width (px)</button>
+              </div>
+              <div class="studio-inline-control">
+                <select id="imgTargetFormatSelect" aria-label="Convert image format">
+                  <option value="image/jpeg">Convert to JPG</option>
+                  <option value="image/png">Convert to PNG</option>
+                </select>
+                <input type="hidden" id="imgCompressQuality" value="0.88">
+                <button type="button" class="studio-op-btn" id="opConvertImgFormatBtn" data-studio-op>Convert Format</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: SCAN ENHANCEMENT & OCR -->
+          <div class="studio-dock-panel hidden" data-studio-panel="scan">
+            <div class="studio-tool-group">
+              <h4>Scan Cleanup &amp; Perspective Deskew</h4>
+              <p class="studio-hint">Remove uneven phone-camera shadows, whiten paper background, crisp faded handwriting/text, and optionally auto-crop page bounds.</p>
+              <label class="studio-chk"><input type="checkbox" id="scanAutoCropChk" checked> Auto-detect &amp; crop page margins</label>
+              <div class="studio-btn-stack">
+                <button type="button" class="studio-op-btn is-accent" id="opScanEnhanceBtn" data-studio-op>Enhance Document Scan</button>
+                <button type="button" class="studio-op-btn" id="opTogglePerspectiveBtn" data-studio-op>4-Corner Perspective Fix (Images)</button>
+              </div>
+            </div>
+
+            <div class="studio-tool-group">
+              <h4>OCR &amp; Searchable PDF Generation</h4>
+              <p class="studio-hint">Runs locally in your browser using Tesseract OCR (~10–25 MB language pack downloaded once on demand).</p>
+              <div class="studio-inline-control">
+                <select id="ocrLanguageSelect" aria-label="OCR Language">
+                  <option value="eng" selected>English (eng)</option>
+                  <option value="mar">Marathi (mar)</option>
+                  <option value="hin">Hindi (hin)</option>
+                  <option value="eng+mar">English + Marathi</option>
+                  <option value="eng+hin">English + Hindi</option>
+                </select>
+                <button type="button" class="studio-op-btn is-accent" id="opRunOcrBtn" data-studio-op>Run OCR &amp; Make Searchable PDF</button>
+              </div>
+              <textarea id="ocrExtractedText" rows="6" readonly placeholder="Recognized text will appear here after OCR runs…"></textarea>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   </section>
@@ -584,11 +938,40 @@
       const pageCountInput = document.getElementById("pageCount");
       const MAX_FILE_SIZE = 15 * 1024 * 1024;
       const MAX_FILES = 10;
+      const STUDIO_MAX_FILES = 40;
       const allowedExtensions = ["pdf", "jpg", "jpeg", "png"];
       let selectedFiles = [];
       let previewUrl = null;
       let countRun = 0;
       window.getSelectedPrintFiles = () => selectedFiles;
+      window.setSelectedPrintFiles = (nextFiles, note = "") => {
+        selectedFiles = Array.isArray(nextFiles) ? nextFiles.slice(0, MAX_FILES) : [];
+        fileList.innerHTML = "";
+        if (!selectedFiles.length) {
+          fileList.appendChild(emptyState);
+          emptyState.style.display = "flex";
+          fileCount.textContent = "No files selected";
+          resetPreview();
+        } else {
+          emptyState.style.display = "none";
+          fileCount.textContent = selectedFiles.length + (selectedFiles.length === 1 ? " file selected" : " files selected");
+          selectedFiles.forEach((file, index) => {
+            const item = document.createElement("div"); item.className = "upload-file-item";
+            const icon = document.createElement("div"); icon.className = "file-type-icon"; icon.textContent = ext(file.name).toUpperCase();
+            const details = document.createElement("div"); details.className = "file-details";
+            const name = document.createElement("strong"); name.textContent = file.name;
+            const size = document.createElement("span"); size.textContent = formatSize(file.size) + " · Counting pages…";
+            details.append(name, size);
+            const preview = document.createElement("button"); preview.type = "button"; preview.className = "file-action"; preview.textContent = "Preview"; preview.addEventListener("click", () => renderPreview(index));
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "file-remove"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove " + file.name);
+            remove.addEventListener("click", () => { selectedFiles.splice(index, 1); renderFiles(); showMessage("Document removed; recalculating pages.", "info"); });
+            item.append(icon, details, preview, remove); fileList.appendChild(item);
+          });
+          if (selectedFiles.length === 1) renderPreview(0); else resetPreview();
+        }
+        recalculatePages(true);
+        if (note) showMessage(note, "success");
+      };
 
       function ext(name) { return name.split(".").pop().toLowerCase(); }
       function formatSize(bytes) { return bytes < 1048576 ? (bytes / 1024).toFixed(1) + " KB" : (bytes / 1048576).toFixed(2) + " MB"; }
@@ -619,14 +1002,17 @@
         const pdf=await pdfjsLib.getDocument({data}).promise;
         return pdf.numPages;
       }
-      async function recalculatePages() {
+      async function recalculatePages(fromStudio = false) {
         const thisRun=++countRun;
         pageCountInput.value="0";
         pageCountInput.dataset.ready="false";
         pageCountInput.setCustomValidity("Wait until page counting finishes.");
+        const dispatchFilesChanged = () => {
+          window.dispatchEvent(new CustomEvent("printfileschanged", { detail: { fromStudio: Boolean(fromStudio) } }));
+        };
         if(!selectedFiles.length) {
           pageCountInput.setCustomValidity("");
-          window.dispatchEvent(new Event("printfileschanged"));
+          dispatchFilesChanged();
           return;
         }
         showMessage("Counting pages in your documents…","info");
@@ -643,7 +1029,7 @@
           pageCountInput.setCustomValidity(error.message || "Could not count document pages.");
           showMessage(error.message || "Could not count document pages.","error");
         }
-        window.dispatchEvent(new Event("printfileschanged"));
+        dispatchFilesChanged();
       }
       function renderFiles() {
         fileList.innerHTML="";
@@ -670,15 +1056,31 @@
       }
       function addFiles(files) {
         let added=0; const rejected=[];
+        const studioOverflow=[];
         Array.from(files).forEach(file=>{
           const extension=ext(file.name);
           if(!allowedExtensions.includes(extension)){rejected.push(file.name+" (use PDF, JPG or PNG)");return;}
           if(file.size>MAX_FILE_SIZE){rejected.push(file.name+" (over 15 MB)");return;}
           if(selectedFiles.some(f=>f.name===file.name&&f.size===file.size&&f.lastModified===file.lastModified)){rejected.push(file.name+" (already selected)");return;}
-          if(selectedFiles.length>=MAX_FILES){rejected.push(file.name+" (maximum 10 files)");return;}
+          if(selectedFiles.length>=MAX_FILES){
+            if (studioOverflow.length + selectedFiles.length < STUDIO_MAX_FILES) {
+              studioOverflow.push(file);
+            } else {
+              rejected.push(file.name+" (maximum 40 Studio files)");
+            }
+            return;
+          }
           selectedFiles.push(file); added++;
         });
         renderFiles();
+        if (studioOverflow.length && window.GKXPrintStudio?.loadOriginals) {
+          const existingStudio = window.GKXPrintStudio.getState?.()?.originals || selectedFiles;
+          const combined = [...selectedFiles, ...studioOverflow.filter(f => !existingStudio.includes(f))].slice(0, STUDIO_MAX_FILES);
+          window.GKXPrintStudio.loadOriginals(combined);
+          showMessage(`${combined.length} files loaded into Document Studio below! Arrange photos into an A4 sheet PDF or merge PDFs (up to 10 output files) before order checkout.`, "info");
+          document.getElementById("printStudioWorkspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
         if(rejected.length) showMessage((added?added+" file(s) added. ":"")+"Not added: "+rejected.join(", "),"warning");
         else if(added) showMessage("Files added. Counting pages…","info");
       }
