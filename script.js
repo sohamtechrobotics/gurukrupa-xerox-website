@@ -1178,9 +1178,36 @@ document.addEventListener("DOMContentLoaded", () => {
       placeholder("#customerPhone", d.placeholders && d.placeholders.phone);
       placeholder("#utrReference", d.placeholders && d.placeholders.utr);
 
-      document.querySelectorAll(".estimate-line span,.review-detail span,.estimate-total span,.phonepe-amount-row span").forEach(el => {
+      document.querySelectorAll(".estimate-line span,.review-detail span,.estimate-total span,.phonepe-amount-row span,.upi-meta-cell span").forEach(el => {
         const orig = cacheAttr(el, "enText", el.textContent.trim());
-        el.textContent = lang === "en" ? orig : ((d.labels && d.labels[orig]) || orig);
+        const extraUpiLabels = {
+          mr: { "Merchant Name": "व्यापाऱ्याचे नाव", "Verified UPI ID": "पडताळलेला UPI ID", "Payment Reference": "पेमेंट संदर्भ क्रमांक" },
+          hi: { "Merchant Name": "व्यापारी का नाम", "Verified UPI ID": "सत्यापित UPI ID", "Payment Reference": "भुगतान संदर्भ संख्या" },
+        };
+        el.textContent = lang === "en" ? orig : ((d.labels && d.labels[orig]) || (extraUpiLabels[lang] && extraUpiLabels[lang][orig]) || orig);
+      });
+
+      const upiActionCopy = {
+        mr: {
+          "#copyUpiIdBtn": "UPI ID कॉपी करा",
+          "#downloadUpiQrBtn": "QR डाउनलोड करा",
+          "#regenerateUpiQrBtn": "QR रिफ्रेश करा",
+          "#cancelUpiQrBtn": "पेमेंट रद्द करा",
+          "#upiMobileHint": "संगणकावर फोनने QR स्कॅन करा. मोबाईलवर 'Open UPI App' दाबा किंवा वरील UPI ID कॉपी करा.",
+        },
+        hi: {
+          "#copyUpiIdBtn": "UPI ID कॉपी करें",
+          "#downloadUpiQrBtn": "QR डाउनलोड करें",
+          "#regenerateUpiQrBtn": "QR रिफ्रेश करें",
+          "#cancelUpiQrBtn": "भुगतान रद्द करें",
+          "#upiMobileHint": "कंप्यूटर पर फोन से QR स्कैन करें। मोबाइल पर 'Open UPI App' दबाएँ या ऊपर से UPI ID कॉपी करें।",
+        },
+      };
+      ["#copyUpiIdBtn", "#downloadUpiQrBtn", "#regenerateUpiQrBtn", "#cancelUpiQrBtn", "#upiMobileHint"].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        const orig = cacheAttr(el, "enText", el.textContent);
+        el.textContent = lang === "en" ? orig : ((upiActionCopy[lang] && upiActionCopy[lang][sel]) || orig);
       });
 
       const count = document.getElementById("fileCount");

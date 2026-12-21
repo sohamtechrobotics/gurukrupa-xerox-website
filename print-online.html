@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="style.css?v=6.1.0">
   <script src="config.js"></script>
   <script src="shared-utils.js?v=6.0.2" defer></script>
+  <script src="vendor/qrcode-generator.js?v=6.2.0" defer></script>
+  <script src="upi-qr.js?v=6.2.0" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=6.1.1" defer></script>
   <script src="cms-renderer.js?v=6.0.1" defer></script>
@@ -343,26 +345,70 @@
             Bhokardan, Jalna, Maharashtra – 431114</p>
           </div>
 
-          <section class="phonepe-payment-card" aria-labelledby="phonepePaymentTitle">
-            <span class="section-label">PAYMENT — PHONEPE / UPI</span>
+          <section class="phonepe-payment-card" id="phonepePaymentCard" aria-labelledby="phonepePaymentTitle">
+            <div class="upi-card-top">
+              <span class="section-label">DYNAMIC UPI PAYMENT QR</span>
+              <span class="upi-status-pill" id="upiQrStatusBadge" data-upi-status="IDLE">Upload files first</span>
+            </div>
             <h4 id="phonepePaymentTitle">Pay the exact amount</h4>
-            <p class="phonepe-payment-intro">Scan this Gurukrupa Xerox QR using PhonePe or another UPI app. Enter the exact amount shown below.</p>
-            <div class="phonepe-qr-wrap">
-              <img src="assets/phonepe-gurukrupa-qr.png" alt="Gurukrupa Xerox PhonePe Business UPI QR code" loading="lazy">
-            </div>
+            <p class="phonepe-payment-intro">Scan this dynamic Gurukrupa Xerox QR using PhonePe, Google Pay, Paytm, or any UPI app. The exact order amount is pre-filled automatically.</p>
+
             <div class="phonepe-amount-row">
-              <span>Amount to pay</span>
-              <strong id="phonepePayAmount">₹3</strong>
+              <div>
+                <span>Amount to pay</span>
+                <small class="upi-merchant-sub" id="upiMerchantSummary">Gurukrupa Xerox · Q40882243@ybl</small>
+              </div>
+              <strong id="phonepePayAmount">—</strong>
             </div>
-            <p class="phonepe-warning">Please verify that the recipient shown in your UPI app is Gurukrupa Xerox before paying. Do not pay a different recipient.</p>
+
+            <div class="upi-meta-grid" aria-label="Payment merchant details">
+              <div class="upi-meta-cell">
+                <span data-upi-label="merchant">Merchant Name</span>
+                <strong id="upiMerchantNameDisplay">Gurukrupa Xerox</strong>
+              </div>
+              <div class="upi-meta-cell">
+                <span data-upi-label="vpa">Verified UPI ID</span>
+                <div class="upi-vpa-row">
+                  <code id="upiMerchantIdDisplay">Q40882243@ybl</code>
+                  <button type="button" class="upi-copy-chip" id="copyUpiIdBtn">Copy UPI ID</button>
+                </div>
+              </div>
+              <div class="upi-meta-cell">
+                <span data-upi-label="ref">Payment Reference</span>
+                <code id="upiOrderRefDisplay">—</code>
+              </div>
+            </div>
+            <p class="upi-copy-feedback" id="upiCopyFeedback" role="status" aria-live="polite"></p>
+
+            <div class="phonepe-qr-wrap" id="upiQrContainer">
+              <div id="upiQrActiveBox" class="upi-qr-active hidden">
+                <canvas id="upiQrCanvas" width="240" height="240" aria-label="Dynamic UPI payment QR code for exact payable amount"></canvas>
+                <p class="upi-qr-caption" id="upiQrAmountCaption"></p>
+              </div>
+              <div id="upiQrPlaceholderBox" class="upi-qr-placeholder">
+                <strong id="upiQrPlaceholderTitle">Payment QR awaits your documents</strong>
+                <p id="upiQrPlaceholderText">Select at least one valid PDF, JPG, or PNG file in Stage 1 to generate an exact-amount UPI QR for this order.</p>
+                <button type="button" class="upi-btn-primary hidden" id="regenerateUpiQrBtnPlaceholder">Generate New Payment QR</button>
+              </div>
+            </div>
+
+            <div class="upi-action-row" id="upiActionControls">
+              <a id="openUpiAppBtn" class="upi-btn-primary hidden" href="#">Open UPI App / Pay ↗</a>
+              <button type="button" id="downloadUpiQrBtn" class="upi-btn-outline hidden">Download QR</button>
+              <button type="button" id="regenerateUpiQrBtn" class="upi-btn-outline hidden">Refresh QR</button>
+              <button type="button" id="cancelUpiQrBtn" class="upi-btn-subtle hidden">Cancel Payment</button>
+            </div>
+            <p class="upi-mobile-hint" id="upiMobileHint">On desktop, scan the QR with your phone. On mobile, tap Open UPI App or copy the UPI ID above if your browser does not launch a UPI app directly.</p>
+
+            <p class="phonepe-warning">Scanning the QR or opening a UPI app initiates payment only — your order stays pending until payment succeeds, you enter the UTR reference below, and Gurukrupa Xerox verifies receipt.</p>
             <div class="setting-group phonepe-utr-group">
               <label for="utrReference">UPI transaction reference / UTR</label>
               <input type="text" id="utrReference" name="utrReference" placeholder="Enter the UTR / transaction reference" minlength="6" maxlength="64" pattern="[A-Za-z0-9-]{6,64}" autocomplete="off" required>
-              <small>Find this reference in your successful payment details. Do not enter your UPI PIN or OTP.</small>
+              <small>Find this 12-digit UTR / transaction reference in your successful UPI receipt. Never enter your UPI PIN or OTP.</small>
             </div>
             <label class="phonepe-confirm-row" for="paymentConfirmation">
               <input type="checkbox" id="paymentConfirmation" required>
-              <span>I have paid the exact amount and checked that the payment was successful.</span>
+              <span>I have paid the exact amount shown above and verified that the UPI recipient is Gurukrupa Xerox.</span>
             </label>
           </section>
 
@@ -757,8 +803,20 @@
       const $ = id => document.getElementById(id);
       const money = n => "₹" + Number(n).toLocaleString("en-IN");
       const message = $("orderFormMessage"), button = $("sendOrderButton");
+      const upiApi = window.GKXUpiQr || null;
+      const paymentManager = upiApi ? upiApi.createPaymentSessionManager() : null;
+      const merchant = upiApi ? upiApi.getMerchantConfig() : { configured: false, error: "UPI module missing." };
       let isSubmitting = false;
       let activeAuth = null;
+      let lastRenderedAmount = null;
+
+      if (merchant.configured) {
+        if ($("upiMerchantNameDisplay")) $("upiMerchantNameDisplay").textContent = merchant.pn;
+        if ($("upiMerchantIdDisplay")) $("upiMerchantIdDisplay").textContent = merchant.pa;
+        if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = `${merchant.pn} · ${merchant.pa}`;
+      } else {
+        if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = merchant.error || "UPI merchant ID missing.";
+      }
 
       // Apply reorder preferences if coming from Customer Dashboard
       try {
@@ -845,7 +903,106 @@
         }
         return fallback;
       }
-      function refreshReview() {
+      function renderUpiPaymentUi(payState) {
+        const badge = $("upiQrStatusBadge");
+        const activeBox = $("upiQrActiveBox");
+        const placeholderBox = $("upiQrPlaceholderBox");
+        const placeholderTitle = $("upiQrPlaceholderTitle");
+        const placeholderText = $("upiQrPlaceholderText");
+        const regenPlaceholderBtn = $("regenerateUpiQrBtnPlaceholder");
+        const openBtn = $("openUpiAppBtn");
+        const dlBtn = $("downloadUpiQrBtn");
+        const regenBtn = $("regenerateUpiQrBtn");
+        const cancelBtn = $("cancelUpiQrBtn");
+        const refEl = $("upiOrderRefDisplay");
+        const captionEl = $("upiQrAmountCaption");
+        const canvas = $("upiQrCanvas");
+        const payAmtEl = $("phonepePayAmount");
+
+        if (!payState || !merchant.configured) {
+          if (badge) { badge.textContent = "Configuration required"; badge.dataset.upiStatus = "UNCONFIGURED"; }
+          if (activeBox) activeBox.classList.add("hidden");
+          if (placeholderBox) placeholderBox.classList.remove("hidden");
+          if (placeholderTitle) placeholderTitle.textContent = "Merchant UPI configuration unavailable";
+          if (placeholderText) placeholderText.textContent = merchant.error || "Verified merchant UPI ID is not configured.";
+          if (regenPlaceholderBtn) regenPlaceholderBtn.classList.add("hidden");
+          [openBtn, dlBtn, regenBtn, cancelBtn].forEach(el => el?.classList.add("hidden"));
+          if (refEl) refEl.textContent = "—";
+          if (payAmtEl) payAmtEl.textContent = "—";
+          return;
+        }
+
+        if (payState.status === "ACTIVE" && payState.uri) {
+          if (lastRenderedAmount !== null && lastRenderedAmount !== payState.amount && $("paymentConfirmation")) {
+            $("paymentConfirmation").checked = false;
+          }
+          lastRenderedAmount = payState.amount;
+
+          try {
+            upiApi.renderQrToCanvas(canvas, payState.uri, { size: 240, errorCorrection: "M" });
+          } catch (err) {
+            if (placeholderTitle) placeholderTitle.textContent = "QR generation warning";
+            if (placeholderText) placeholderText.textContent = err?.message || "Could not render QR.";
+            activeBox?.classList.add("hidden");
+            placeholderBox?.classList.remove("hidden");
+            return;
+          }
+
+          if (badge) { badge.textContent = "Active QR · Pay exact ₹" + payState.formattedAmount; badge.dataset.upiStatus = "ACTIVE"; }
+          if (payAmtEl) payAmtEl.textContent = money(payState.amount);
+          if (refEl) refEl.textContent = payState.reference;
+          if (captionEl) captionEl.textContent = `Exact UPI Pay: ₹${payState.formattedAmount} · Ref ${payState.reference}`;
+          if (openBtn) {
+            openBtn.href = payState.uri;
+            openBtn.textContent = `Open UPI App · Pay ₹${payState.formattedAmount} ↗`;
+            openBtn.classList.remove("hidden");
+          }
+          [dlBtn, regenBtn, cancelBtn].forEach(el => el?.classList.remove("hidden"));
+          activeBox?.classList.remove("hidden");
+          placeholderBox?.classList.add("hidden");
+          regenPlaceholderBtn?.classList.add("hidden");
+          return;
+        }
+
+        lastRenderedAmount = null;
+        if (activeBox) activeBox.classList.add("hidden");
+        if (placeholderBox) placeholderBox.classList.remove("hidden");
+        [openBtn, dlBtn, regenBtn, cancelBtn].forEach(el => el?.classList.add("hidden"));
+
+        if (payState.status === "CANCELLED") {
+          if (badge) { badge.textContent = "Payment cancelled"; badge.dataset.upiStatus = "CANCELLED"; }
+          if (placeholderTitle) placeholderTitle.textContent = "Payment QR cancelled";
+          if (placeholderText) placeholderText.textContent = "This UPI QR has been cancelled and invalidated. Generate a fresh QR if you still want to pay for this order.";
+          if (regenPlaceholderBtn) regenPlaceholderBtn.classList.remove("hidden");
+          if (refEl) refEl.textContent = payState.reference || "Cancelled";
+          if (payAmtEl) payAmtEl.textContent = payState.amount ? money(payState.amount) : "—";
+        } else {
+          if (badge) { badge.textContent = "Upload files first"; badge.dataset.upiStatus = "IDLE"; }
+          if (placeholderTitle) placeholderTitle.textContent = "Payment QR awaits your documents";
+          if (placeholderText) placeholderText.textContent = "Select at least one valid PDF, JPG, or PNG file in Stage 1 to generate an exact-amount UPI QR for this order.";
+          if (regenPlaceholderBtn) regenPlaceholderBtn.classList.add("hidden");
+          if (refEl) refEl.textContent = "—";
+          if (payAmtEl) payAmtEl.textContent = "—";
+        }
+      }
+
+      function buildOrderSpecKey(files, o) {
+        return JSON.stringify({
+          m: $("printMode")?.value || "bw",
+          d: o?.duplex || "single",
+          pps: o?.pagesPerSheet || 1,
+          r: o?.pageRanges || "",
+          or: o?.orientation || "auto",
+          f: $("finishingOption")?.value || "none",
+          c: o?.copies || 1,
+          p: o?.selectedPages || 0,
+          s: o?.totalSheets || 0,
+          t: o?.total || 0,
+          files: (files || []).map(f => `${f.name}:${f.size}:${f.lastModified || 0}`),
+        });
+      }
+
+      function refreshReview(forceRegenQr = false) {
         const files = window.getSelectedPrintFiles ? window.getSelectedPrintFiles() : [];
         const list = $("reviewDocumentList"); list.replaceChildren();
         $("reviewDocumentCount").textContent = `${files.length} ${files.length === 1 ? "file" : "files"}`;
@@ -862,10 +1019,75 @@
         $("reviewCopies").textContent = o.copies.toLocaleString("en-IN");
         $("reviewSheets").textContent = o.totalSheets.toLocaleString("en-IN");
         $("reviewTotal").textContent = o.selectedPages ? money(o.total) : "—";
+
+        if (paymentManager) {
+          const isEligible = Boolean(files.length > 0 && !o.error && o.selectedPages > 0 && o.total > 0);
+          const payState = paymentManager.syncOrderSpec({
+            amount: o.total,
+            specKey: buildOrderSpecKey(files, o),
+            isEligible,
+            forceNewReference: Boolean(forceRegenQr),
+          });
+          renderUpiPaymentUi(payState);
+        }
       }
-      ["printMode","pagesPerSheet","duplexMode","pageRanges","orientation","copyCount"].forEach(id => { $(id).addEventListener("input", refreshReview); $(id).addEventListener("change", refreshReview); });
-      window.addEventListener("advancedprintchanged", refreshReview);
-      window.addEventListener("printfileschanged", refreshReview);
+
+      $("copyUpiIdBtn")?.addEventListener("click", async () => {
+        if (!merchant.configured || !merchant.pa) return;
+        const fb = $("upiCopyFeedback");
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(merchant.pa);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = merchant.pa;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "absolute";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          if (fb) fb.textContent = `Copied verified UPI ID (${merchant.pa}).`;
+        } catch (_) {
+          if (fb) fb.textContent = `Copy manually: ${merchant.pa}`;
+        }
+      });
+
+      $("downloadUpiQrBtn")?.addEventListener("click", () => {
+        const state = paymentManager?.getState();
+        const canvas = $("upiQrCanvas");
+        if (!state || state.status !== "ACTIVE" || !canvas) return;
+        try {
+          const link = document.createElement("a");
+          link.download = `Gurukrupa-UPI-${state.reference}-Rs${state.formattedAmount}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        } catch (_) {}
+      });
+
+      $("regenerateUpiQrBtn")?.addEventListener("click", () => refreshReview(true));
+      $("regenerateUpiQrBtnPlaceholder")?.addEventListener("click", () => {
+        const fb = $("upiCopyFeedback");
+        if (fb) fb.textContent = "";
+        refreshReview(true);
+      });
+      $("cancelUpiQrBtn")?.addEventListener("click", () => {
+        if (!paymentManager) return;
+        if ($("paymentConfirmation")) $("paymentConfirmation").checked = false;
+        const cancelled = paymentManager.cancel();
+        renderUpiPaymentUi(cancelled);
+      });
+
+      ["printMode","pagesPerSheet","duplexMode","pageRanges","orientation","copyCount","finishingOption"].forEach(id => {
+        const node = $(id);
+        if (!node) return;
+        node.addEventListener("input", () => refreshReview(false));
+        node.addEventListener("change", () => refreshReview(false));
+      });
+      window.addEventListener("advancedprintchanged", () => refreshReview(false));
+      window.addEventListener("printfileschanged", () => refreshReview(false));
       form.addEventListener("submit", async event => {
         event.preventDefault();
         if (isSubmitting) return;
@@ -881,6 +1103,13 @@
         if (!form.reportValidity()) return;
         const order = window.getAdvancedPrintOrder ? window.getAdvancedPrintOrder() : null;
         if (!order || order.error || order.selectedPages < 1 || Number($("pageCount").value) < 1) { message.textContent = order?.error || "Please wait for the page count to finish and check your page range."; message.className="order-form-message error"; return; }
+        const activePay = paymentManager ? paymentManager.getState() : null;
+        if (paymentManager && (!activePay || activePay.status !== "ACTIVE" || Math.abs(Number(activePay.amount) - Number(order.total)) > 0.009)) {
+          message.textContent = `Generate and pay the active UPI QR for ₹${order.total} before submitting.`;
+          message.className = "order-form-message error";
+          $("phonepePaymentCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
 
         isSubmitting = true;
         button.disabled = true;
@@ -953,6 +1182,11 @@
           const result = await response.json().catch(()=>({}));
           if (!response.ok || !result.success) throw new Error(readableError(result.error ?? result, `Your order could not be submitted (HTTP ${response.status}). Please try again.`));
 
+          if (paymentManager) {
+            try {
+              paymentManager.markSubmitted(result.requestId, result.estimatedTotal);
+            } catch (_) {}
+          }
           message.textContent=`Payment request submitted! Reference ID: ${result.requestId}. Amount: ${money(result.estimatedTotal)}. ${result.totalSheets} physical sheet(s). Your request is pending manual payment verification.`;
           const trackingLink = document.createElement("a");
           trackingLink.href = "track-order.html";
@@ -1030,17 +1264,51 @@ document.querySelectorAll('input[name="customerPhone"], input#customerPhone, inp
 });
 </script>
   <style>
-  .phonepe-payment-card { margin: 24px 0; padding: 22px; border: 1px solid #e6e9ef; border-radius: 15px; background: #fbfcfe; }
-  .phonepe-payment-card h4 { margin: 10px 0 8px; color: #071a33; font-family: "Manrope", sans-serif; font-size: 1.2rem; }
+  .phonepe-payment-card { margin: 24px 0; padding: 22px; border: 1px solid #d7e0ec; border-top: 4px solid #D4AF37; border-radius: 16px; background: #fbfcfe; }
+  .upi-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .upi-status-pill { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: .74rem; font-weight: 800; background: #eef2f7; color: #334155; }
+  .upi-status-pill[data-upi-status="ACTIVE"] { background: rgba(212, 175, 55, 0.18); color: #7c5b16; border: 1px solid rgba(212, 175, 55, 0.45); }
+  .upi-status-pill[data-upi-status="CANCELLED"], .upi-status-pill[data-upi-status="UNCONFIGURED"] { background: #fef2f2; color: #991b1b; }
+  .phonepe-payment-card h4 { margin: 10px 0 8px; color: #071A33; font-family: "Manrope", sans-serif; font-size: 1.2rem; }
   .phonepe-payment-intro, .phonepe-warning { color: #667386; font-size: .88rem; line-height: 1.6; }
-  .phonepe-qr-wrap { display: flex; justify-content: center; margin: 16px auto; padding: 12px; max-width: 310px; background: #fff; border: 1px solid #e5e9ef; border-radius: 12px; }
-  .phonepe-qr-wrap img { display: block; width: 100%; max-width: 280px; height: auto; object-fit: contain; }
-  .phonepe-amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: #071a33; color: #fff; }
-  .phonepe-amount-row strong { color: #f0cc83; font-size: 1.5rem; }
+  .phonepe-amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0; padding: 14px 16px; border-radius: 11px; background: #071A33; color: #fff; }
+  .phonepe-amount-row > div { display: grid; gap: 3px; }
+  .upi-merchant-sub { font-size: .76rem; color: #cbd5e1; }
+  .phonepe-amount-row strong { color: #E9CF83; font-size: 1.6rem; font-family: "Manrope", sans-serif; }
+  .upi-meta-grid { display: grid; grid-template-columns: 1fr; gap: 9px; margin: 12px 0; }
+  .upi-meta-cell { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #e2e8f0; font-size: .84rem; }
+  .upi-meta-cell span { color: #64748b; font-weight: 600; }
+  .upi-meta-cell strong, .upi-meta-cell code { color: #071A33; font-weight: 700; overflow-wrap: anywhere; }
+  .upi-vpa-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .upi-copy-chip { padding: 4px 10px; border-radius: 7px; border: 1px solid #D4AF37; background: #fbf6e8; color: #7c5b16; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+  .upi-copy-chip:hover { background: #f3e8c8; }
+  .upi-copy-feedback { min-height: 1.2em; margin: 4px 0 8px; font-size: .82rem; font-weight: 600; color: #17633c; }
+  .phonepe-qr-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 14px auto; padding: 16px; max-width: 310px; background: #fff; border: 1px solid #d7e0ec; border-radius: 14px; text-align: center; box-shadow: 0 8px 24px rgba(7, 26, 51, 0.06); }
+  .upi-qr-active { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .upi-qr-active canvas { display: block; max-width: 100%; height: auto !important; border-radius: 6px; }
+  .upi-qr-caption { margin: 0; font-size: .78rem; font-weight: 700; color: #102B4E; }
+  .upi-qr-placeholder { padding: 12px 6px; display: grid; gap: 8px; justify-items: center; }
+  .upi-qr-placeholder strong { color: #071A33; font-size: .95rem; }
+  .upi-qr-placeholder p { margin: 0; font-size: .83rem; color: #64748b; line-height: 1.5; }
+  .upi-action-row { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 8px; }
+  .upi-btn-primary, .upi-btn-outline, .upi-btn-subtle { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 14px; border-radius: 9px; font: inherit; font-size: .85rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .upi-btn-primary { flex: 1 1 200px; background: linear-gradient(135deg, #D4AF37 0%, #E9CF83 100%); color: #071A33; border: 1px solid #c59b27; }
+  .upi-btn-outline { background: #fff; color: #071A33; border: 1px solid #cbd5e1; }
+  .upi-btn-outline:hover { background: #f1f5f9; }
+  .upi-btn-subtle { background: transparent; color: #991b1b; border: 1px solid #fecaca; }
+  .upi-btn-subtle:hover { background: #fef2f2; }
+  .upi-mobile-hint { margin: 6px 0 12px; font-size: .78rem; color: #64748b; line-height: 1.5; }
   .phonepe-warning { padding: 10px 12px; border-radius: 8px; background: #fff7e8; color: #805b1d; }
   .phonepe-utr-group { margin-top: 20px; }
   .phonepe-confirm-row { display: flex; align-items: flex-start; gap: 10px; color: #344256; font-size: .88rem; line-height: 1.5; cursor: pointer; }
   .phonepe-confirm-row input { margin-top: 3px; accent-color: #b68a3a; }
+  html[data-theme="dark"] .phonepe-payment-card { background: #0e223d; border-color: #24456d; }
+  html[data-theme="dark"] .phonepe-payment-card h4, html[data-theme="dark"] .upi-meta-cell strong, html[data-theme="dark"] .upi-meta-cell code, html[data-theme="dark"] .upi-qr-placeholder strong { color: #f8fafc; }
+  html[data-theme="dark"] .upi-meta-cell { background: #071A33; border-color: #24456d; }
+  html[data-theme="dark"] .upi-btn-outline { background: #102B4E; color: #f8fafc; border-color: #325987; }
+  html[data-theme="dark"] .upi-copy-chip { background: #102B4E; color: #E9CF83; border-color: #8c723d; }
+  html[data-theme="dark"] .upi-mobile-hint, html[data-theme="dark"] .phonepe-payment-intro { color: #cbd5e1; }
+  html[data-theme="dark"] .phonepe-confirm-row { color: #e2e8f0; }
 </style>
 </body>
 </html>
