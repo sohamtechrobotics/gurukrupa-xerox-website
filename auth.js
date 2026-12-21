@@ -14,21 +14,136 @@
     return window._gkxSupabaseClient;
   }
 
+  const DISALLOWED_REDIRECT_PAGES = new Set([
+    "login.html",
+    "register.html",
+    "forgot-password.html",
+    "admin.html",
+  ]);
+
   function safeRedirectTarget(raw, fallback = "dashboard.html") {
     if (!raw || typeof raw !== "string") return fallback;
     const clean = raw.trim();
-    // Only allow relative single-level .html files on this site (prevent open redirects)
-    if (/^[a-z0-9-]+\.html(\?[a-z0-9_=&-]+)?$/i.test(clean)) return clean;
-    return fallback;
+    // Only allow relative single-level .html files on this site (prevent open redirects & auth loops)
+    if (!/^[a-z0-9-]+\.html(\?[a-z0-9_=&%+-]+)?$/i.test(clean)) return fallback;
+    const basePage = clean.split("?")[0].toLowerCase();
+    if (DISALLOWED_REDIRECT_PAGES.has(basePage)) return fallback;
+    return clean;
+  }
+
+  function isConnectivityError(err) {
+    const msg = String(err?.message || err || "").toLowerCase();
+    const status = Number(err?.status || err?.code || 0);
+    return (
+      status >= 500 ||
+      msg.includes("failed to fetch") ||
+      msg.includes("networkerror") ||
+      msg.includes("network request failed") ||
+      msg.includes("load failed") ||
+      msg.includes("fetch") ||
+      msg.includes("timeout")
+    );
+  }
+
+  async function verifyAuthorizedSession() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return {
+        status: "unavailable",
+        reason: "You appear to be offline. Reconnect to verify your account and continue.",
+      };
+    }
+
+    let client;
+    try {
+      client = getClient();
+    } catch (err) {
+      return {
+        status: "unavailable",
+        reason: err?.message || "Authentication service could not load. Please refresh and retry.",
+      };
+    }
+
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (error) {
+        if (isConnectivityError(error)) {
+          return { status: "unavailable", reason: "Unable to reach authentication service. Please retry." };
+        }
+        return { status: "unauthenticated" };
+      }
+      if (!data?.session) {
+        return { status: "unauthenticated" };
+      }
+
+      const { data: userData, error: userErr } = await client.auth.getUser();
+      if (userErr) {
+        if (isConnectivityError(userErr)) {
+          return { status: "unavailable", reason: "Could not verify your session with Supabase. Please retry." };
+        }
+        await client.auth.signOut().catch(() => {});
+        return { status: "unauthenticated" };
+      }
+
+      const user = userData?.user;
+      if (!user) {
+        return { status: "unauthenticated" };
+      }
+
+      const [custRes, adminRes] = await Promise.all([
+        client
+          .from("customer_profiles")
+          .select("user_id, full_name, email, phone, whatsapp_opt_in, status")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        client
+          .from("admin_profiles")
+          .select("role, is_active, display_name")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      ]);
+
+      if (custRes.error && isConnectivityError(custRes.error)) {
+        return { status: "unavailable", reason: "Unable to verify account status right now. Please retry." };
+      }
+
+      const customerProfile = custRes.data || null;
+      const adminProfile = adminRes.data || null;
+      const isActiveStaff = Boolean(adminProfile && adminProfile.is_active);
+
+      if (customerProfile?.status === "SUSPENDED" && !isActiveStaff) {
+        await client.auth.signOut().catch(() => {});
+        return {
+          status: "suspended",
+          reason: "Your account has been suspended or disabled. Please contact Gurukrupa Xerox on +91 77450 62299.",
+        };
+      }
+
+      return {
+        status: "authenticated",
+        session: data.session,
+        user,
+        customerProfile,
+        adminProfile: isActiveStaff ? adminProfile : null,
+        role: isActiveStaff ? adminProfile.role : "CUSTOMER",
+      };
+    } catch (err) {
+      if (isConnectivityError(err)) {
+        return { status: "unavailable", reason: "Authentication service is temporarily unreachable. Please retry." };
+      }
+      return { status: "unauthenticated" };
+    }
   }
 
   async function getActiveSession() {
-    const client = getClient();
-    const { data, error } = await client.auth.getSession();
-    if (error || !data?.session) return null;
-    const { data: userData, error: userErr } = await client.auth.getUser();
-    if (userErr || !userData?.user) return null;
-    return { session: data.session, user: userData.user };
+    const authState = await verifyAuthorizedSession();
+    if (authState.status !== "authenticated") return null;
+    return {
+      session: authState.session,
+      user: authState.user,
+      customerProfile: authState.customerProfile,
+      adminProfile: authState.adminProfile,
+      role: authState.role,
+    };
   }
 
   async function ensureCustomerProfile(user, extra = {}) {
@@ -252,6 +367,7 @@
     SUPABASE_KEY,
     getClient,
     safeRedirectTarget,
+    verifyAuthorizedSession,
     getActiveSession,
     ensureCustomerProfile,
     escapeHtml,

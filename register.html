@@ -12,12 +12,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6.0.3">
+  <link rel="stylesheet" href="style.css?v=6.1.0">
   <script src="config.js"></script>
   <script src="shared-utils.js?v=6.0.2" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js?v=6.0.0" defer></script>
-  <script src="script.js?v=6.0.3" defer></script>
+  <script src="auth.js?v=6.1.0" defer></script>
+  <script src="script.js?v=6.1.0" defer></script>
   <script src="customer-ai.js?v=6.0.0" defer></script>
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("gurukrupa-theme") || "light"); } catch (e) {}
@@ -146,6 +146,14 @@
       if (params.get("redirect")) {
         document.getElementById("loginLink").href = `login.html?redirect=${encodeURIComponent(redirectTo)}`;
       }
+
+      try {
+        const authState = await window.GKXAuth.verifyAuthorizedSession();
+        if (authState.status === "authenticated") {
+          location.replace(redirectTo);
+          return;
+        }
+      } catch (_) {}
 
       const phoneEl = document.getElementById("regPhone");
       phoneEl.addEventListener("input", () => {

@@ -602,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const href = link.getAttribute("href");
       if (href && navLabelsByHref[href]) link.textContent = navLabelsByHref[href];
     });
-    updateAccountNavLink(hasStoredAuthSession(), lang);
+    updateAccountNavLink(Boolean(window._gkxIsAuthenticated), lang);
   }
 
   /* =====================================================
@@ -1265,8 +1265,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (["print-online.html", "track-order.html"].includes(page)) {
       translateWorkflowPage(language);
     }
-    if (typeof updateWelcomeModalCopy === "function") {
-      updateWelcomeModalCopy(language);
+    if (typeof updateAuthGateCopy === "function") {
+      updateAuthGateCopy(language);
     }
     try {
       document.dispatchEvent(new CustomEvent("gkx-language-changed", { bubbles: true, detail: { language } }));
@@ -1317,6 +1317,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") {
+        if (document.documentElement.classList.contains("gkx-gate-locked") || document.documentElement.classList.contains("gkx-gate-pending")) {
+          return;
+        }
         closeMenu();
         menuToggle.focus();
       }
@@ -1397,150 +1400,285 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =====================================================
-     ACCOUNT NAVIGATION SYNC + FIRST-VISIT WELCOME POPUP + CMS ANNOUNCEMENT
+     ACCOUNT NAVIGATION SYNC + MANDATORY AUTHENTICATION GATE
      ===================================================== */
-  const WELCOME_DISMISSED_KEY = "gkx_welcome_dismissed_v1";
-  const PUBLIC_WELCOME_PAGES = new Set([
-    "",
-    "index.html",
-    "services.html",
-    "about.html",
-    "gallery.html",
-    "contact.html",
-    "print-online.html",
-    "track-order.html",
-    "policies.html"
+  const PUBLIC_ALLOWLIST_PAGES = new Set([
+    "login.html",
+    "register.html",
+    "forgot-password.html",
+    "policies.html",
+    "download-app.html",
   ]);
-  const welcomeCopy = {
+  const STAFF_ONLY_PAGES = new Set(["admin.html"]);
+
+  const gateCopy = {
     en: {
-      eyebrow: "CUSTOMER PORTAL",
-      title: "Welcome to Gurukrupa Xerox!",
-      desc: "Sign in or create your account to manage print orders, track requests and access your customer dashboard.",
-      signIn: "Sign In",
+      org: "GURUKRUPA XEROX AND SOHAM MULTISERVICES",
+      tagline: "Every Service. One Place.",
+      title: "Customer Sign In Required",
+      desc: "Sign in or create your customer account to browse services, upload print documents, track orders, and access your dashboard.",
+      benefits: [
+        "Upload PDF, JPG or PNG files and submit Print Online orders with live estimates.",
+        "Track GKX/PAY order progress, PhonePe verification, and receipts anytime.",
+        "Private account isolation with 7-day document protection and Gurukrupa AI support.",
+      ],
       createAccount: "Create Account",
-      continueBrowsing: "Continue browsing",
-      closeLabel: "Close welcome dialog"
+      loginBtn: "Existing Customer? Login",
+      privacyLink: "Privacy Policy & Terms",
+      forgotLink: "Forgot Password",
+      appLink: "Download Android App",
+      loadingTitle: "Verifying Your Session",
+      loadingDesc: "Checking your Gurukrupa customer authentication securely. Please wait…",
+      unavailableTitle: "Unable to Verify Account",
+      retryBtn: "Retry Verification",
+      suspendedTitle: "Account Access Restricted",
+      switchAccountBtn: "Sign in with another account",
     },
     mr: {
-      eyebrow: "ग्राहक पोर्टल",
-      title: "गुरुकृपा झेरॉक्समध्ये आपले स्वागत आहे!",
-      desc: "तुमच्या प्रिंट ऑर्डर्स व्यवस्थापित करण्यासाठी, विनंत्या ट्रॅक करण्यासाठी आणि ग्राहक डॅशबोर्ड वापरण्यासाठी साइन इन करा किंवा खाते तयार करा.",
-      signIn: "साइन इन करा",
-      createAccount: "खाते तयार करा",
-      continueBrowsing: "ब्राउझिंग सुरू ठेवा",
-      closeLabel: "स्वागत संवाद बंद करा"
+      org: "गुरुकृपा झेरॉक्स अँड सोहम मल्टीसर्व्हिसेस",
+      tagline: "प्रत्येक सेवा. एकाच ठिकाणी.",
+      title: "ग्राहक साइन इन आवश्यक आहे",
+      desc: "सेवा पाहण्यासाठी, प्रिंट दस्तऐवज अपलोड करण्यासाठी, ऑर्डर ट्रॅक करण्यासाठी आणि डॅशबोर्ड वापरण्यासाठी लॉगिन करा किंवा नवीन खाते तयार करा.",
+      benefits: [
+        "PDF, JPG किंवा PNG फाइल्स अपलोड करून अचूक दरासह ऑनलाइन प्रिंट ऑर्डर द्या.",
+        "तुमच्या GKX/PAY ऑर्डरची स्थिती, पेमेंट पडताळणी आणि पावती कधीही पाहा.",
+        "७ दिवसांच्या सुरक्षित स्टोरेजसह वैयक्तिक ग्राहक खाते आणि गुरुकृपा AI मदत.",
+      ],
+      createAccount: "नवीन खाते तयार करा",
+      loginBtn: "आधीच खाते आहे? लॉगिन करा",
+      privacyLink: "गोपनीयता धोरण व अटी",
+      forgotLink: "पासवर्ड विसरलात?",
+      appLink: "Android अॅप डाउनलोड करा",
+      loadingTitle: "तुमचे खाते तपासत आहे",
+      loadingDesc: "तुमची सुरक्षित लॉगिन स्थिती तपासली जात आहे. कृपया प्रतीक्षा करा…",
+      unavailableTitle: "खाते पडताळणी होऊ शकली नाही",
+      retryBtn: "पुन्हा प्रयत्न करा",
+      suspendedTitle: "खाते प्रवेश मर्यादित",
+      switchAccountBtn: "दुसऱ्या खात्याने साइन इन करा",
     },
     hi: {
-      eyebrow: "ग्राहक पोर्टल",
-      title: "गुरुकृपा ज़ेरॉक्स में आपका स्वागत है!",
-      desc: "अपने प्रिंट ऑर्डर प्रबंधित करने, अनुरोध ट्रैक करने और ग्राहक डैशबोर्ड देखने के लिए साइन इन करें या खाता बनाएँ।",
-      signIn: "साइन इन करें",
-      createAccount: "खाता बनाएँ",
-      continueBrowsing: "ब्राउज़िंग जारी रखें",
-      closeLabel: "स्वागत संवाद बंद करें"
-    }
+      org: "गुरुकृपा ज़ेरॉक्स एंड सोहम मल्टीसर्विसेस",
+      tagline: "हर सेवा। एक स्थान।",
+      title: "ग्राहक साइन इन आवश्यक है",
+      desc: "सेवाएँ देखने, प्रिंट दस्तावेज़ अपलोड करने, ऑर्डर ट्रैक करने और ग्राहक डैशबोर्ड खोलने के लिए लॉगिन करें या नया खाता बनाएँ।",
+      benefits: [
+        "PDF, JPG या PNG फ़ाइलें अपलोड करें और लाइव अनुमान के साथ ऑनलाइन प्रिंट ऑर्डर दें।",
+        "GKX/PAY ऑर्डर स्टेटस, PhonePe सत्यापन और रसीद कभी भी देखें।",
+        "7-दिन की सुरक्षित फ़ाइल गोपनीयता और गुरुकृपा AI सहायता के साथ निजी खाता।",
+      ],
+      createAccount: "नया खाता बनाएँ",
+      loginBtn: "पहले से खाता है? लॉगिन करें",
+      privacyLink: "गोपनीयता नीति और शर्तें",
+      forgotLink: "पासवर्ड भूल गए?",
+      appLink: "Android ऐप डाउनलोड करें",
+      loadingTitle: "आपका सत्र सत्यापित हो रहा है",
+      loadingDesc: "आपकी सुरक्षित लॉगिन स्थिति जांची जा रही है। कृपया प्रतीक्षा करें…",
+      unavailableTitle: "खाता सत्यापित नहीं हो सका",
+      retryBtn: "पुनः प्रयास करें",
+      suspendedTitle: "खाता पहुँच प्रतिबंधित",
+      switchAccountBtn: "दूसरे खाते से लॉगिन करें",
+    },
   };
 
-  function markWelcomeDismissed() {
-    try {
-      localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
-    } catch (_) {}
+  let currentGateState = null;
+
+  function resolveCurrentPageName() {
+    const raw = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    return raw === "" ? "index.html" : raw;
   }
 
-  function isWelcomeDismissed() {
-    try {
-      return localStorage.getItem(WELCOME_DISMISSED_KEY) === "1";
-    } catch (_) {
-      return false;
+  function buildGateRedirectQuery() {
+    const curPage = resolveCurrentPageName();
+    const qs = location.search || "";
+    const target = `${curPage}${qs}`;
+    const fallback = "dashboard.html";
+    if (window.GKXAuth && typeof window.GKXAuth.safeRedirectTarget === "function") {
+      const safe = window.GKXAuth.safeRedirectTarget(target, fallback);
+      return `?redirect=${encodeURIComponent(safe)}`;
     }
+    return `?redirect=${encodeURIComponent(curPage)}`;
   }
 
-  function updateWelcomeModalCopy(language) {
-    const modal = document.getElementById("gkxWelcomeModal");
-    if (!modal) return;
-    const lang = ["en", "mr", "hi"].includes(language) ? language : "en";
-    const copy = welcomeCopy[lang] || welcomeCopy.en;
-    const setText = (sel, val) => {
-      const el = modal.querySelector(sel);
-      if (el) el.textContent = val;
-    };
-    setText("[data-welcome-eyebrow]", copy.eyebrow);
-    setText("#gkxWelcomeTitle", copy.title);
-    setText("#gkxWelcomeDesc", copy.desc);
-    setText("[data-welcome-signin]", copy.signIn);
-    setText("[data-welcome-register]", copy.createAccount);
-    setText("[data-welcome-continue]", copy.continueBrowsing);
-    const closeBtn = modal.querySelector("[data-welcome-close]");
-    if (closeBtn) closeBtn.setAttribute("aria-label", copy.closeLabel);
+  function setBackgroundInert(locked) {
+    const targets = document.querySelectorAll("body > *:not(#gkxAuthGateOverlay)");
+    targets.forEach((el) => {
+      if (locked) {
+        if ("inert" in el) el.inert = true;
+        el.setAttribute("aria-hidden", "true");
+      } else {
+        if ("inert" in el) el.inert = false;
+        el.removeAttribute("aria-hidden");
+      }
+    });
   }
 
-  function openWelcomeModal() {
-    if (document.getElementById("gkxWelcomeModal")) return;
-    const curPage = location.pathname.split("/").pop() || "index.html";
-    const redirectSuffix = curPage === "print-online.html" ? "?redirect=print-online.html" : "";
-    const lang = getSavedLanguage();
-    const copy = welcomeCopy[lang] || welcomeCopy.en;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  function unlockProtectedPage() {
+    currentGateState = null;
+    document.documentElement.classList.remove("gkx-gate-pending", "gkx-gate-locked", "gkx-gate-error");
+    setBackgroundInert(false);
+    const existing = document.getElementById("gkxAuthGateOverlay");
+    if (existing) existing.remove();
+  }
 
-    const overlay = document.createElement("div");
-    overlay.id = "gkxWelcomeModal";
-    overlay.className = "gkx-welcome-backdrop";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "gkxWelcomeTitle");
-    overlay.setAttribute("aria-describedby", "gkxWelcomeDesc");
+  function updateAuthGateCopy(language) {
+    const overlay = document.getElementById("gkxAuthGateOverlay");
+    if (!overlay || !currentGateState) return;
+    renderAuthGateOverlay(currentGateState.mode, currentGateState.message, language);
+  }
+
+  function syncThemeControls() {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    document.querySelectorAll(".theme-toggle, .gkx-gate-theme-btn").forEach((btn) => {
+      const icon = btn.querySelector(".theme-toggle-icon") || btn;
+      if (icon) icon.textContent = next === "dark" ? "☀" : "☾";
+      btn.setAttribute("aria-label", next === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      btn.setAttribute("title", next === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    });
+  }
+
+  function renderAuthGateOverlay(mode, detailMessage = "", explicitLang) {
+    currentGateState = { mode, message: detailMessage };
+    const lang = ["en", "mr", "hi"].includes(explicitLang) ? explicitLang : getSavedLanguage();
+    const copy = gateCopy[lang] || gateCopy.en;
+    const redirectSuffix = buildGateRedirectQuery();
+    const esc = (v) =>
+      window.GKXAuth && typeof window.GKXAuth.escapeHtml === "function"
+        ? window.GKXAuth.escapeHtml(v)
+        : String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const root = document.documentElement;
+    root.classList.remove("gkx-gate-pending", "gkx-gate-locked", "gkx-gate-error");
+    if (mode === "loading") {
+      root.classList.add("gkx-gate-pending");
+    } else if (mode === "unavailable") {
+      root.classList.add("gkx-gate-error");
+    } else {
+      root.classList.add("gkx-gate-locked");
+    }
+    setBackgroundInert(true);
+
+    let overlay = document.getElementById("gkxAuthGateOverlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "gkxAuthGateOverlay";
+      overlay.className = "gkx-auth-gate";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "gkxGateTitle");
+      overlay.setAttribute("aria-describedby", "gkxGateDesc");
+      document.body.appendChild(overlay);
+    }
+
+    const themeMode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    let bodyHtml = "";
+
+    if (mode === "loading") {
+      bodyHtml = `
+        <h1 id="gkxGateTitle" class="gkx-auth-gate-title">${esc(copy.loadingTitle)}</h1>
+        <p id="gkxGateDesc" class="gkx-auth-gate-desc">${esc(copy.loadingDesc)}</p>
+        <div class="gkx-auth-gate-status" role="status" aria-live="polite">
+          <div class="gkx-auth-spinner" aria-hidden="true"></div>
+          <span>${esc(copy.loadingDesc)}</span>
+        </div>
+      `;
+    } else if (mode === "unavailable") {
+      bodyHtml = `
+        <h1 id="gkxGateTitle" class="gkx-auth-gate-title">${esc(copy.unavailableTitle)}</h1>
+        <p id="gkxGateDesc" class="gkx-auth-gate-desc">${esc(copy.desc)}</p>
+        <div class="gkx-auth-gate-status is-error" role="alert">${esc(detailMessage || copy.unavailableTitle)}</div>
+        <div class="gkx-auth-gate-actions">
+          <button type="button" class="gkx-auth-gate-btn-primary" id="gkxGateRetryBtn">${esc(copy.retryBtn)}</button>
+          <a href="login.html${redirectSuffix}" class="gkx-auth-gate-btn-secondary">${esc(copy.loginBtn)}</a>
+        </div>
+      `;
+    } else if (mode === "suspended") {
+      bodyHtml = `
+        <h1 id="gkxGateTitle" class="gkx-auth-gate-title">${esc(copy.suspendedTitle)}</h1>
+        <p id="gkxGateDesc" class="gkx-auth-gate-desc">${esc(copy.desc)}</p>
+        <div class="gkx-auth-gate-status is-error" role="alert">${esc(detailMessage)}</div>
+        <div class="gkx-auth-gate-actions">
+          <a href="login.html${redirectSuffix}" class="gkx-auth-gate-btn-primary">${esc(copy.switchAccountBtn)}</a>
+          <a href="register.html${redirectSuffix}" class="gkx-auth-gate-btn-secondary">${esc(copy.createAccount)}</a>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <h1 id="gkxGateTitle" class="gkx-auth-gate-title">${esc(copy.title)}</h1>
+        <p id="gkxGateDesc" class="gkx-auth-gate-desc">${esc(copy.desc)}</p>
+        <ul class="gkx-auth-gate-benefits">
+          ${copy.benefits.map((b) => `<li>${esc(b)}</li>`).join("")}
+        </ul>
+        <div class="gkx-auth-gate-actions">
+          <a href="register.html${redirectSuffix}" class="gkx-auth-gate-btn-primary" data-gate-register>${esc(copy.createAccount)}</a>
+          <a href="login.html${redirectSuffix}" class="gkx-auth-gate-btn-secondary" data-gate-login>${esc(copy.loginBtn)}</a>
+        </div>
+      `;
+    }
 
     overlay.innerHTML = `
-      <div class="gkx-welcome-card">
-        <button type="button" class="gkx-welcome-close" data-welcome-close aria-label="${copy.closeLabel}">×</button>
-        <div class="gkx-welcome-badge">
-          <span class="gkx-welcome-dot" aria-hidden="true"></span>
-          <span data-welcome-eyebrow>${copy.eyebrow}</span>
+      <div class="gkx-auth-gate-card">
+        <div class="gkx-auth-gate-toolbar">
+          <div class="gkx-gate-lang-group" role="group" aria-label="Choose language">
+            <button type="button" class="gkx-gate-lang-btn${lang === "en" ? " is-active" : ""}" data-gate-lang="en">EN</button>
+            <button type="button" class="gkx-gate-lang-btn${lang === "mr" ? " is-active" : ""}" data-gate-lang="mr">मराठी</button>
+            <button type="button" class="gkx-gate-lang-btn${lang === "hi" ? " is-active" : ""}" data-gate-lang="hi">हिन्दी</button>
+          </div>
+          <button type="button" class="gkx-gate-theme-btn" id="gkxGateThemeBtn" aria-label="${themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}" title="${themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${themeMode === "dark" ? "☀" : "☾"}</button>
         </div>
-        <h2 id="gkxWelcomeTitle">${copy.title}</h2>
-        <p id="gkxWelcomeDesc">${copy.desc}</p>
-        <div class="gkx-welcome-actions">
-          <a href="login.html${redirectSuffix}" class="gkx-welcome-btn-primary" data-welcome-signin>${copy.signIn}</a>
-          <a href="register.html${redirectSuffix}" class="gkx-welcome-btn-secondary" data-welcome-register>${copy.createAccount}</a>
+
+        <div class="gkx-auth-gate-brand">
+          <div class="gkx-auth-gate-logo-wrap">
+            <img src="assets/gurukrupa-favicon.png" alt="Gurukrupa Xerox logo" width="52" height="52">
+          </div>
+          <p class="gkx-auth-gate-org">${esc(copy.org)}</p>
+          <span class="gkx-auth-gate-tagline">${esc(copy.tagline)}</span>
         </div>
-        <button type="button" class="gkx-welcome-continue" data-welcome-continue>${copy.continueBrowsing}</button>
+
+        ${bodyHtml}
+
+        <nav class="gkx-auth-gate-links" aria-label="Public information and recovery links">
+          <a href="policies.html">${esc(copy.privacyLink)}</a>
+          <a href="forgot-password.html">${esc(copy.forgotLink)}</a>
+          <a href="download-app.html">${esc(copy.appLink)}</a>
+        </nav>
       </div>
     `;
 
-    document.body.appendChild(overlay);
-    document.body.classList.add("gkx-modal-open");
-
-    requestAnimationFrame(() => {
-      overlay.classList.add("is-visible");
+    overlay.querySelectorAll("[data-gate-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextLang = btn.getAttribute("data-gate-lang");
+        if (nextLang) {
+          applyLanguage(nextLang);
+          document.querySelector(`#gkxAuthGateOverlay [data-gate-lang="${nextLang}"]`)?.focus();
+        }
+      });
     });
 
-    const getFocusable = () =>
-      [...overlay.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    const themeBtn = overlay.querySelector("#gkxGateThemeBtn");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("gurukrupa-theme", next); } catch (_) {}
+        syncThemeControls();
+      });
+    }
 
-    const closeModal = () => {
-      markWelcomeDismissed();
-      document.removeEventListener("keydown", onKeyDown);
-      overlay.classList.remove("is-visible");
-      document.body.classList.remove("gkx-modal-open");
-      setTimeout(() => {
-        overlay.remove();
-        if (previouslyFocused && typeof previouslyFocused.focus === "function") {
-          previouslyFocused.focus();
-        }
-      }, 180);
-    };
+    const retryBtn = overlay.querySelector("#gkxGateRetryBtn");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", () => {
+        verifyAndEnforceGate();
+      });
+    }
 
-    const onKeyDown = event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeModal();
-        return;
-      }
-      if (event.key === "Tab") {
-        const items = getFocusable();
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
+    if (!overlay._gkxTrapBound) {
+      overlay._gkxTrapBound = true;
+      overlay.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab") return;
+        const focusable = [...overlay.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();
@@ -1548,53 +1686,84 @@ document.addEventListener("DOMContentLoaded", () => {
           event.preventDefault();
           first.focus();
         }
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    overlay.addEventListener("click", event => {
-      if (event.target === overlay) closeModal();
-    });
-    overlay.querySelector("[data-welcome-close]")?.addEventListener("click", closeModal);
-    overlay.querySelector("[data-welcome-continue]")?.addEventListener("click", closeModal);
-    overlay.querySelector("[data-welcome-signin]")?.addEventListener("click", markWelcomeDismissed);
-    overlay.querySelector("[data-welcome-register]")?.addEventListener("click", markWelcomeDismissed);
-
-    const primaryAction = overlay.querySelector("[data-welcome-signin]");
-    if (primaryAction) primaryAction.focus();
-  }
-
-  async function initAuthNavAndWelcome() {
-    let authenticated = hasStoredAuthSession();
-    updateAccountNavLink(authenticated, getSavedLanguage());
-
-    if (window.GKXAuth && typeof window.GKXAuth.getClient === "function") {
-      try {
-        const client = window.GKXAuth.getClient();
-        const { data } = await client.auth.getSession();
-        authenticated = Boolean(data?.session?.user);
-        updateAccountNavLink(authenticated, getSavedLanguage());
-        if (!window._gkxNavAuthHooked) {
-          window._gkxNavAuthHooked = true;
-          client.auth.onAuthStateChange((_event, session) => {
-            updateAccountNavLink(Boolean(session?.user), getSavedLanguage());
-          });
-        }
-      } catch (_) {}
+      });
     }
 
-    const curPage = location.pathname.split("/").pop() || "index.html";
-    if (!PUBLIC_WELCOME_PAGES.has(curPage)) return;
-    if (authenticated || isWelcomeDismissed()) return;
-
-    setTimeout(() => {
-      if (!authenticated && !isWelcomeDismissed() && !hasStoredAuthSession()) {
-        openWelcomeModal();
-      }
-    }, 450);
+    const primaryFocus = overlay.querySelector("[data-gate-register], #gkxGateRetryBtn, .gkx-auth-gate-btn-primary");
+    if (primaryFocus && document.activeElement && !overlay.contains(document.activeElement)) {
+      primaryFocus.focus();
+    }
   }
 
-  initAuthNavAndWelcome();
+  async function verifyAndEnforceGate() {
+    const curPage = resolveCurrentPageName();
+
+    if (STAFF_ONLY_PAGES.has(curPage)) return;
+
+    // Handle password-recovery auth callbacks forwarded to homepage cleanly
+    if (curPage === "index.html" && (location.hash.includes("type=recovery") || location.search.includes("type=recovery"))) {
+      location.replace("forgot-password.html" + location.search + location.hash);
+      return;
+    }
+
+    const isPublicPage = PUBLIC_ALLOWLIST_PAGES.has(curPage);
+    if (!isPublicPage) {
+      renderAuthGateOverlay("loading");
+    } else {
+      unlockProtectedPage();
+    }
+
+    if (!window.GKXAuth || typeof window.GKXAuth.verifyAuthorizedSession !== "function") {
+      window._gkxIsAuthenticated = false;
+      updateAccountNavLink(false, getSavedLanguage());
+      if (!isPublicPage) {
+        renderAuthGateOverlay("unavailable", gateCopy[getSavedLanguage()]?.unavailableTitle || "Authentication library failed to load.");
+      }
+      return;
+    }
+
+    const authState = await window.GKXAuth.verifyAuthorizedSession();
+    const isAuthenticated = authState.status === "authenticated";
+    window._gkxIsAuthenticated = isAuthenticated;
+    updateAccountNavLink(isAuthenticated, getSavedLanguage());
+
+    try {
+      const client = window.GKXAuth.getClient();
+      if (!window._gkxNavAuthHooked) {
+        window._gkxNavAuthHooked = true;
+        client.auth.onAuthStateChange((event, session) => {
+          const signedIn = Boolean(session?.user);
+          window._gkxIsAuthenticated = signedIn;
+          updateAccountNavLink(signedIn, getSavedLanguage());
+          if (event === "SIGNED_OUT" && !PUBLIC_ALLOWLIST_PAGES.has(resolveCurrentPageName()) && !STAFF_ONLY_PAGES.has(resolveCurrentPageName())) {
+            renderAuthGateOverlay("gate");
+          } else if (event === "SIGNED_IN" && document.getElementById("gkxAuthGateOverlay")) {
+            verifyAndEnforceGate();
+          }
+        });
+      }
+    } catch (_) {}
+
+    if (isPublicPage) return;
+
+    if (authState.status === "authenticated") {
+      unlockProtectedPage();
+      return;
+    }
+    if (authState.status === "unavailable") {
+      renderAuthGateOverlay("unavailable", authState.reason);
+      return;
+    }
+    if (authState.status === "suspended") {
+      renderAuthGateOverlay("suspended", authState.reason);
+      return;
+    }
+    renderAuthGateOverlay("gate");
+  }
+
+  window._gkxIsAuthenticated = hasStoredAuthSession();
+  updateAccountNavLink(window._gkxIsAuthenticated, getSavedLanguage());
+  verifyAndEnforceGate();
 
   // Shared numeric digit guard for public mobile inputs
   document.querySelectorAll('input[name="mobile"], input#mobile, input#phone, input#customerPhone').forEach(input => {
