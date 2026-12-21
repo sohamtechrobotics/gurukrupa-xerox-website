@@ -19,9 +19,9 @@
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="style.css?v=6.1.0">
   <script src="config.js"></script>
+  <script src="vendor/qrcode-generator.js?v=6.2.1"></script>
+  <script src="upi-qr.js?v=6.2.1"></script>
   <script src="shared-utils.js?v=6.0.2" defer></script>
-  <script src="vendor/qrcode-generator.js?v=6.2.0" defer></script>
-  <script src="upi-qr.js?v=6.2.0" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=6.1.1" defer></script>
   <script src="cms-renderer.js?v=6.0.1" defer></script>
@@ -803,20 +803,29 @@
       const $ = id => document.getElementById(id);
       const money = n => "₹" + Number(n).toLocaleString("en-IN");
       const message = $("orderFormMessage"), button = $("sendOrderButton");
-      const upiApi = window.GKXUpiQr || null;
-      const paymentManager = upiApi ? upiApi.createPaymentSessionManager() : null;
-      const merchant = upiApi ? upiApi.getMerchantConfig() : { configured: false, error: "UPI module missing." };
+      let upiApi = window.GKXUpiQr || null;
+      let paymentManager = upiApi ? upiApi.createPaymentSessionManager() : null;
+      let merchant = upiApi ? upiApi.getMerchantConfig() : { configured: false, error: "Payment QR library is still loading." };
       let isSubmitting = false;
       let activeAuth = null;
       let lastRenderedAmount = null;
 
-      if (merchant.configured) {
-        if ($("upiMerchantNameDisplay")) $("upiMerchantNameDisplay").textContent = merchant.pn;
-        if ($("upiMerchantIdDisplay")) $("upiMerchantIdDisplay").textContent = merchant.pa;
-        if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = `${merchant.pn} · ${merchant.pa}`;
-      } else {
-        if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = merchant.error || "UPI merchant ID missing.";
+      function ensureUpiInitialized() {
+        if (!upiApi && window.GKXUpiQr) {
+          upiApi = window.GKXUpiQr;
+          merchant = upiApi.getMerchantConfig();
+          paymentManager = upiApi.createPaymentSessionManager();
+        }
+        if (merchant.configured) {
+          if ($("upiMerchantNameDisplay")) $("upiMerchantNameDisplay").textContent = merchant.pn;
+          if ($("upiMerchantIdDisplay")) $("upiMerchantIdDisplay").textContent = merchant.pa;
+          if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = `${merchant.pn} · ${merchant.pa}`;
+        } else {
+          if ($("upiMerchantSummary")) $("upiMerchantSummary").textContent = merchant.error || "UPI merchant ID missing.";
+        }
+        return paymentManager;
       }
+      ensureUpiInitialized();
 
       // Apply reorder preferences if coming from Customer Dashboard
       try {
@@ -1020,15 +1029,18 @@
         $("reviewSheets").textContent = o.totalSheets.toLocaleString("en-IN");
         $("reviewTotal").textContent = o.selectedPages ? money(o.total) : "—";
 
-        if (paymentManager) {
+        const mgr = ensureUpiInitialized();
+        if (mgr) {
           const isEligible = Boolean(files.length > 0 && !o.error && o.selectedPages > 0 && o.total > 0);
-          const payState = paymentManager.syncOrderSpec({
+          const payState = mgr.syncOrderSpec({
             amount: o.total,
             specKey: buildOrderSpecKey(files, o),
             isEligible,
             forceNewReference: Boolean(forceRegenQr),
           });
           renderUpiPaymentUi(payState);
+        } else {
+          renderUpiPaymentUi(null);
         }
       }
 
@@ -1056,7 +1068,7 @@
       });
 
       $("downloadUpiQrBtn")?.addEventListener("click", () => {
-        const state = paymentManager?.getState();
+        const state = ensureUpiInitialized()?.getState();
         const canvas = $("upiQrCanvas");
         if (!state || state.status !== "ACTIVE" || !canvas) return;
         try {
@@ -1074,10 +1086,16 @@
         refreshReview(true);
       });
       $("cancelUpiQrBtn")?.addEventListener("click", () => {
-        if (!paymentManager) return;
+        const mgr = ensureUpiInitialized();
+        if (!mgr) return;
         if ($("paymentConfirmation")) $("paymentConfirmation").checked = false;
-        const cancelled = paymentManager.cancel();
+        const cancelled = mgr.cancel();
         renderUpiPaymentUi(cancelled);
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        ensureUpiInitialized();
+        refreshReview(false);
       });
 
       ["printMode","pagesPerSheet","duplexMode","pageRanges","orientation","copyCount","finishingOption"].forEach(id => {
@@ -1103,8 +1121,9 @@
         if (!form.reportValidity()) return;
         const order = window.getAdvancedPrintOrder ? window.getAdvancedPrintOrder() : null;
         if (!order || order.error || order.selectedPages < 1 || Number($("pageCount").value) < 1) { message.textContent = order?.error || "Please wait for the page count to finish and check your page range."; message.className="order-form-message error"; return; }
-        const activePay = paymentManager ? paymentManager.getState() : null;
-        if (paymentManager && (!activePay || activePay.status !== "ACTIVE" || Math.abs(Number(activePay.amount) - Number(order.total)) > 0.009)) {
+        const mgr = ensureUpiInitialized();
+        const activePay = mgr ? mgr.getState() : null;
+        if (mgr && (!activePay || activePay.status !== "ACTIVE" || Math.abs(Number(activePay.amount) - Number(order.total)) > 0.009)) {
           message.textContent = `Generate and pay the active UPI QR for ₹${order.total} before submitting.`;
           message.className = "order-form-message error";
           $("phonepePaymentCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
