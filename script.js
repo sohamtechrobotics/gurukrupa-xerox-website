@@ -1695,7 +1695,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function verifyAndEnforceGate() {
+  function hasAnyStoredAuthToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("sb-") && k.endsWith("-auth-token") && localStorage.getItem(k)) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function hasValidSessionHint() {
+    if (window.GKXAuth && typeof window.GKXAuth.hasValidLocalSessionHint === "function") {
+      return window.GKXAuth.hasValidLocalSessionHint();
+    }
+    return hasStoredAuthSession();
+  }
+
+  function isAuthCallbackUrl() {
+    return (
+      location.hash.includes("access_token=") ||
+      location.search.includes("code=") ||
+      location.hash.includes("type=") ||
+      location.search.includes("type=")
+    );
+  }
+
+  async function verifyAndEnforceGate(options = {}) {
     const curPage = resolveCurrentPageName();
 
     if (STAFF_ONLY_PAGES.has(curPage)) return;
@@ -1707,10 +1735,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const isPublicPage = PUBLIC_ALLOWLIST_PAGES.has(curPage);
-    if (!isPublicPage) {
-      renderAuthGateOverlay("loading");
-    } else {
+    const hasHint = hasValidSessionHint();
+    const shouldShowLoadingModal = !isPublicPage && !options.background && !hasHint && (hasAnyStoredAuthToken() || isAuthCallbackUrl());
+
+    if (isPublicPage) {
       unlockProtectedPage();
+    } else if (shouldShowLoadingModal) {
+      // Only show "Verifying Your Session" when actually refreshing an expired token or exchanging an auth callback
+      renderAuthGateOverlay("loading");
     }
 
     if (!window.GKXAuth || typeof window.GKXAuth.verifyAuthorizedSession !== "function") {
@@ -1722,7 +1754,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const authState = await window.GKXAuth.verifyAuthorizedSession();
+    const authState = await window.GKXAuth.verifyAuthorizedSession({ force: Boolean(options.force) });
     const isAuthenticated = authState.status === "authenticated";
     window._gkxIsAuthenticated = isAuthenticated;
     updateAccountNavLink(isAuthenticated, getSavedLanguage());
@@ -1733,12 +1765,41 @@ document.addEventListener("DOMContentLoaded", () => {
         window._gkxNavAuthHooked = true;
         client.auth.onAuthStateChange((event, session) => {
           const signedIn = Boolean(session?.user);
+          if (event === "SIGNED_OUT") {
+            window.GKXAuth.clearVerifiedCache?.();
+          }
           window._gkxIsAuthenticated = signedIn;
           updateAccountNavLink(signedIn, getSavedLanguage());
-          if (event === "SIGNED_OUT" && !PUBLIC_ALLOWLIST_PAGES.has(resolveCurrentPageName()) && !STAFF_ONLY_PAGES.has(resolveCurrentPageName())) {
+          const pageNow = resolveCurrentPageName();
+          const protectedNow = !PUBLIC_ALLOWLIST_PAGES.has(pageNow) && !STAFF_ONLY_PAGES.has(pageNow);
+          if (event === "SIGNED_OUT" && protectedNow) {
             renderAuthGateOverlay("gate");
-          } else if (event === "SIGNED_IN" && document.getElementById("gkxAuthGateOverlay")) {
-            verifyAndEnforceGate();
+          } else if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && protectedNow && document.getElementById("gkxAuthGateOverlay")) {
+            verifyAndEnforceGate({ force: true, background: true });
+          }
+        });
+      }
+      if (!window._gkxStorageSyncHooked) {
+        window._gkxStorageSyncHooked = true;
+        window.addEventListener("storage", (event) => {
+          if (!event.key || !/^sb-.*-auth-token$/.test(event.key)) return;
+          window.GKXAuth.clearVerifiedCache?.();
+          const pageNow = resolveCurrentPageName();
+          const protectedNow = !PUBLIC_ALLOWLIST_PAGES.has(pageNow) && !STAFF_ONLY_PAGES.has(pageNow);
+          if (!event.newValue) {
+            window._gkxIsAuthenticated = false;
+            updateAccountNavLink(false, getSavedLanguage());
+            if (protectedNow) renderAuthGateOverlay("gate");
+          } else if (protectedNow) {
+            verifyAndEnforceGate({ force: true, background: true });
+          }
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState !== "visible") return;
+          const pageNow = resolveCurrentPageName();
+          if (PUBLIC_ALLOWLIST_PAGES.has(pageNow) || STAFF_ONLY_PAGES.has(pageNow)) return;
+          if (!document.getElementById("gkxAuthGateOverlay")) {
+            verifyAndEnforceGate({ background: true });
           }
         });
       }
@@ -1761,9 +1822,9 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAuthGateOverlay("gate");
   }
 
-  window._gkxIsAuthenticated = hasStoredAuthSession();
+  window._gkxIsAuthenticated = hasValidSessionHint();
   updateAccountNavLink(window._gkxIsAuthenticated, getSavedLanguage());
-  verifyAndEnforceGate();
+  verifyAndEnforceGate({ background: hasValidSessionHint() });
 
   // Shared numeric digit guard for public mobile inputs
   document.querySelectorAll('input[name="mobile"], input#mobile, input#phone, input#customerPhone').forEach(input => {

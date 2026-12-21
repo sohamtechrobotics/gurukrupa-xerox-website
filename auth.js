@@ -45,7 +45,88 @@
     );
   }
 
-  async function verifyAuthorizedSession() {
+  const VERIFIED_TOKEN_KEY = "gkx_verified_auth_v1";
+  let _inFlightVerifyPromise = null;
+  let _inFlightTokenKey = null;
+  let _resolvedAuthState = null;
+
+  function buildTokenSignature(session) {
+    const token = String(session?.access_token || "");
+    if (!token) return "";
+    return `${token.slice(-24)}:${token.length}:${session?.expires_at || ""}:${session?.user?.id || ""}`;
+  }
+
+  function readVerifiedTokenCache(session) {
+    try {
+      const expected = buildTokenSignature(session);
+      if (!expected) return null;
+      const raw = sessionStorage.getItem(VERIFIED_TOKEN_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.sig !== expected || parsed.userId !== session?.user?.id) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeVerifiedTokenCache(session, state) {
+    try {
+      const sig = buildTokenSignature(session);
+      if (!sig || !state?.user?.id) return;
+      sessionStorage.setItem(VERIFIED_TOKEN_KEY, JSON.stringify({
+        sig,
+        userId: state.user.id,
+        role: state.role,
+        customerProfile: state.customerProfile || null,
+        adminProfile: state.adminProfile || null,
+      }));
+    } catch (_) {}
+  }
+
+  function clearVerifiedCache() {
+    _inFlightVerifyPromise = null;
+    _inFlightTokenKey = null;
+    _resolvedAuthState = null;
+    try {
+      sessionStorage.removeItem(VERIFIED_TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  function isPageReload() {
+    try {
+      const nav = performance?.getEntriesByType?.("navigation")?.[0];
+      return nav?.type === "reload";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hasValidLocalSessionHint() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith("sb-") || !key.endsWith("-auth-token")) continue;
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        const sess = (parsed && parsed.currentSession) || parsed;
+        if (
+          sess &&
+          sess.access_token &&
+          sess.refresh_token &&
+          sess.user &&
+          sess.user.id &&
+          (!sess.expires_at || Number(sess.expires_at) * 1000 > Date.now())
+        ) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function verifyAuthorizedSession(options = {}) {
+    const force = Boolean(options && options.force);
+
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return {
         status: "unavailable",
@@ -69,73 +150,143 @@
         if (isConnectivityError(error)) {
           return { status: "unavailable", reason: "Unable to reach authentication service. Please retry." };
         }
-        return { status: "unauthenticated" };
-      }
-      if (!data?.session) {
+        clearVerifiedCache();
         return { status: "unauthenticated" };
       }
 
-      const { data: userData, error: userErr } = await client.auth.getUser();
-      if (userErr) {
-        if (isConnectivityError(userErr)) {
-          return { status: "unavailable", reason: "Could not verify your session with Supabase. Please retry." };
+      let activeSession = data?.session || null;
+      if (!activeSession) {
+        clearVerifiedCache();
+        return { status: "unauthenticated" };
+      }
+
+      // Silently refresh tokens that are expired or expiring within 30 seconds
+      if (activeSession.expires_at && Number(activeSession.expires_at) * 1000 <= Date.now() + 30_000) {
+        const { data: refData, error: refErr } = await client.auth.refreshSession();
+        if (refErr) {
+          if (isConnectivityError(refErr)) {
+            return { status: "unavailable", reason: "Unable to refresh your session right now. Please retry." };
+          }
+          clearVerifiedCache();
+          await client.auth.signOut().catch(() => {});
+          return { status: "unauthenticated" };
         }
-        await client.auth.signOut().catch(() => {});
-        return { status: "unauthenticated" };
+        activeSession = refData?.session || null;
+        if (!activeSession) {
+          clearVerifiedCache();
+          return { status: "unauthenticated" };
+        }
       }
 
-      const user = userData?.user;
-      if (!user) {
-        return { status: "unauthenticated" };
+      const tokenSig = buildTokenSignature(activeSession);
+
+      // Deduplicate in-page resolved session state for the exact active token
+      if (!force && _resolvedAuthState && _resolvedAuthState.status === "authenticated" && _resolvedAuthState._tokenSig === tokenSig) {
+        return _resolvedAuthState;
       }
 
-      const [custRes, adminRes] = await Promise.all([
-        client
-          .from("customer_profiles")
-          .select("user_id, full_name, email, phone, whatsapp_opt_in, status")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        client
-          .from("admin_profiles")
-          .select("role, is_active, display_name")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-      ]);
-
-      if (custRes.error && isConnectivityError(custRes.error)) {
-        return { status: "unavailable", reason: "Unable to verify account status right now. Please retry." };
+      // Reuse already-verified active JWT across rapid page switches (unless page reload or forced verification)
+      if (!force && !isPageReload()) {
+        const cached = readVerifiedTokenCache(activeSession);
+        if (cached && activeSession.user) {
+          const fastState = {
+            status: "authenticated",
+            session: activeSession,
+            user: activeSession.user,
+            customerProfile: cached.customerProfile,
+            adminProfile: cached.adminProfile,
+            role: cached.role || "CUSTOMER",
+            _tokenSig: tokenSig,
+          };
+          _resolvedAuthState = fastState;
+          return fastState;
+        }
       }
 
-      const customerProfile = custRes.data || null;
-      const adminProfile = adminRes.data || null;
-      const isActiveStaff = Boolean(adminProfile && adminProfile.is_active);
+      // Single-flight coalescing so parallel scripts on the same page share one getUser() + DB check
+      if (!force && _inFlightVerifyPromise && _inFlightTokenKey === tokenSig) {
+        return await _inFlightVerifyPromise;
+      }
 
-      if (customerProfile?.status === "SUSPENDED" && !isActiveStaff) {
-        await client.auth.signOut().catch(() => {});
-        return {
-          status: "suspended",
-          reason: "Your account has been suspended or disabled. Please contact Gurukrupa Xerox on +91 77450 62299.",
+      _inFlightTokenKey = tokenSig;
+      _inFlightVerifyPromise = (async () => {
+        const { data: userData, error: userErr } = await client.auth.getUser();
+        if (userErr) {
+          if (isConnectivityError(userErr)) {
+            return { status: "unavailable", reason: "Could not verify your session with Supabase. Please retry." };
+          }
+          clearVerifiedCache();
+          await client.auth.signOut().catch(() => {});
+          return { status: "unauthenticated" };
+        }
+
+        const user = userData?.user;
+        if (!user) {
+          clearVerifiedCache();
+          return { status: "unauthenticated" };
+        }
+
+        const [custRes, adminRes] = await Promise.all([
+          client
+            .from("customer_profiles")
+            .select("id, user_id, full_name, email, phone, phone_verified_at, whatsapp_opt_in, status")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+          client
+            .from("admin_profiles")
+            .select("role, is_active, display_name")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+        ]);
+
+        if (custRes.error && isConnectivityError(custRes.error)) {
+          return { status: "unavailable", reason: "Unable to verify account status right now. Please retry." };
+        }
+
+        const customerProfile = custRes.data || null;
+        const adminProfile = adminRes.data || null;
+        const isActiveStaff = Boolean(adminProfile && adminProfile.is_active);
+
+        if (customerProfile?.status === "SUSPENDED" && !isActiveStaff) {
+          clearVerifiedCache();
+          await client.auth.signOut().catch(() => {});
+          return {
+            status: "suspended",
+            reason: "Your account has been suspended or disabled. Please contact Gurukrupa Xerox on +91 77450 62299.",
+          };
+        }
+
+        const nextState = {
+          status: "authenticated",
+          session: activeSession,
+          user,
+          customerProfile,
+          adminProfile: isActiveStaff ? adminProfile : null,
+          role: isActiveStaff ? adminProfile.role : "CUSTOMER",
+          _tokenSig: tokenSig,
         };
-      }
+        _resolvedAuthState = nextState;
+        writeVerifiedTokenCache(activeSession, nextState);
+        return nextState;
+      })();
 
-      return {
-        status: "authenticated",
-        session: data.session,
-        user,
-        customerProfile,
-        adminProfile: isActiveStaff ? adminProfile : null,
-        role: isActiveStaff ? adminProfile.role : "CUSTOMER",
-      };
+      try {
+        return await _inFlightVerifyPromise;
+      } finally {
+        _inFlightVerifyPromise = null;
+        _inFlightTokenKey = null;
+      }
     } catch (err) {
       if (isConnectivityError(err)) {
         return { status: "unavailable", reason: "Authentication service is temporarily unreachable. Please retry." };
       }
+      clearVerifiedCache();
       return { status: "unauthenticated" };
     }
   }
 
-  async function getActiveSession() {
-    const authState = await verifyAuthorizedSession();
+  async function getActiveSession(options = {}) {
+    const authState = await verifyAuthorizedSession(options);
     if (authState.status !== "authenticated") return null;
     return {
       session: authState.session,
@@ -148,6 +299,10 @@
 
   async function ensureCustomerProfile(user, extra = {}) {
     if (!user) return null;
+    const hasExtra = Boolean(extra && (extra.fullName || extra.phone || extra.whatsappOptIn !== undefined));
+    if (!hasExtra && _resolvedAuthState?.status === "authenticated" && _resolvedAuthState.user?.id === user.id && _resolvedAuthState.customerProfile) {
+      return _resolvedAuthState.customerProfile;
+    }
     const client = getClient();
     const { data: existing, error: selErr } = await client
       .from("customer_profiles")
@@ -367,6 +522,8 @@
     SUPABASE_KEY,
     getClient,
     safeRedirectTarget,
+    hasValidLocalSessionHint,
+    clearVerifiedCache,
     verifyAuthorizedSession,
     getActiveSession,
     ensureCustomerProfile,
