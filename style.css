@@ -5368,10 +5368,24 @@ html[data-theme="dark"] .dl-faq-list details {
 .studio-ai-mode-badge {
   font-size: 0.7rem;
   font-weight: 800;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: rgba(212, 175, 55, 0.2);
   color: #7c5b16;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  white-space: nowrap;
+}
+
+.studio-ai-mode-badge.is-cloud {
+  background: #071A33;
+  color: #E9CF83;
+  border-color: #D4AF37;
+}
+
+.studio-ai-mode-badge.is-fallback {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
 }
 
 .studio-hint {

@@ -347,4 +347,106 @@ describe("Print Document Studio — Conversational AI Planner & End-to-End Plan 
     assert.equal(followUp.operations[0].preset, "passport_in");
     assert.equal(followUp.operations[0].copiesPerPhoto, 8);
   });
+
+  it("handles Marathi, Roman Marathi, Hinglish, Hindi, English, and image instructions accurately", () => {
+    const pdfMeta = [{ name: "notes.pdf", kind: "pdf", pages: 6, sizeBytes: 100000 }];
+    const imgsMeta = [{ name: "p1.jpg", kind: "image", pages: 1, sizeBytes: 50000 }];
+
+    const mrRoman = GKXStudioAi.buildDeterministicStudioPlan("Ya PDF cha background pandhra kar ani akshar kale thev.", pdfMeta, "mr");
+    assert.equal(mrRoman.operations[0].op, "eco_ink");
+    assert.equal(mrRoman.recommended_print_settings.printMode, "bw");
+
+    const mrDevanagari = GKXStudioAi.buildDeterministicStudioPlan("चार फोटो एका पानावर लावा.", [imgsMeta[0], imgsMeta[0], imgsMeta[0], imgsMeta[0]], "mr");
+    assert.equal(mrDevanagari.operations[0].op, "photo_sheet_a4");
+    assert.equal(mrDevanagari.operations[0].preset, "a4_4up");
+
+    const hinglish = GKXStudioAi.buildDeterministicStudioPlan("Iska background white kar do.", pdfMeta, "hi");
+    assert.equal(hinglish.operations[0].op, "eco_ink");
+
+    const mr2up = GKXStudioAi.buildDeterministicStudioPlan("Ya document che 2 page eka A4 var print kar.", pdfMeta, "mr");
+    assert.equal(mr2up.operations[0].op, "nup");
+    assert.equal(mr2up.operations[0].nUp, 2);
+
+    const clarCopies = GKXStudioAi.buildDeterministicStudioPlan("Photo che 8 copies banav.", imgsMeta, "mr");
+    assert.equal(clarCopies.needs_clarification, true);
+    assert.ok(clarCopies.clarification_options[0].prompt.includes("8 copies"));
+
+    const enMulti = GKXStudioAi.buildDeterministicStudioPlan("Remove the third page and make the rest black and white.", pdfMeta, "en");
+    assert.equal(enMulti.operations[0].op, "delete_pages");
+    assert.equal(enMulti.operations[0].pages, "3");
+    assert.equal(enMulti.operations[1].op, "bw_threshold");
+
+    const imgResize = GKXStudioAi.buildDeterministicStudioPlan("Resize image width 900px and crop 5% then convert to png", imgsMeta, "en");
+    assert.deepEqual(imgResize.operations.map((o) => o.op), ["image_resize", "image_crop", "image_convert"]);
+  });
+
+  it("distinguishes Cloud Gemini AI vs Unavailable Fallback cleanly and prevents arbitrary ops or double N-up scaling", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      // 1. No auth token -> gemini_unavailable with fallbackPlan
+      const noAuth = await GKXStudioAi.requestStudioPlan({
+        message: "Invert PDF",
+        filesMeta: [{ name: "a.pdf", kind: "pdf", pages: 2 }],
+        supabaseUrl: "https://example.supabase.co",
+        anonKey: "anon",
+        getAuthToken: async () => null,
+      });
+      assert.equal(noAuth.sourceEngine, "gemini_unavailable");
+      assert.equal(noAuth.errorCategory, "auth_required");
+      assert.ok(noAuth.fallbackPlan.operations.length > 0);
+
+      // 2. Cloud Gemini active -> strips unknown/unsafe ops & forces pagesPerSheet: 1 after nup
+      globalThis.fetch = async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          live_ai: true,
+          provider: "gemini_cloud",
+          provider_configured: true,
+          model: "gemini-3.5-flash-lite",
+          language: "mr",
+          plan: {
+            explanation: "2 pages on A4",
+            needs_clarification: false,
+            operations: [
+              { op: "eval_arbitrary_js", code: "alert(1)" },
+              { op: "nup", nUp: 2 },
+            ],
+            recommended_print_settings: { printMode: "bw", pagesPerSheet: 2 },
+          },
+        }),
+      });
+      const cloudRes = await GKXStudioAi.requestStudioPlan({
+        message: "Ya document che 2 page eka A4 var print kar.",
+        filesMeta: [{ name: "a.pdf", kind: "pdf", pages: 2 }],
+        supabaseUrl: "https://example.supabase.co",
+        anonKey: "anon",
+        getAuthToken: async () => "jwt-token",
+      });
+      assert.equal(cloudRes.sourceEngine, "gemini_cloud");
+      assert.equal(cloudRes.model, "gemini-3.5-flash-lite");
+      assert.deepEqual(cloudRes.operations, [{ op: "nup", nUp: 2 }]);
+      assert.equal(cloudRes.recommended_print_settings.pagesPerSheet, 1);
+
+      // 3. Quota 429 / network failure never pretends Cloud Gemini ran
+      globalThis.fetch = async () => ({
+        ok: false,
+        status: 429,
+        json: async () => ({ success: false, error: "Rate limited" }),
+      });
+      const rateRes = await GKXStudioAi.requestStudioPlan({
+        message: "Invert PDF",
+        filesMeta: [{ name: "a.pdf", kind: "pdf", pages: 1 }],
+        supabaseUrl: "https://example.supabase.co",
+        anonKey: "anon",
+        getAuthToken: async () => "jwt-token",
+      });
+      assert.equal(rateRes.sourceEngine, "gemini_unavailable");
+      assert.equal(rateRes.errorCategory, "quota_exceeded");
+      assert.equal(rateRes.fallbackPlan.sourceEngine, "local_fallback");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });

@@ -33,6 +33,10 @@
     "pdf_to_images",
     "photo_sheet_a4",
     "ocr_searchable_pdf",
+    "image_adjust",
+    "image_crop",
+    "image_resize",
+    "image_convert",
   ]);
 
   function sanitizePlanOperations(rawOps) {
@@ -65,7 +69,7 @@
 
     // 1. Multi-photo A4 sheet arrangement
     if (
-      /(arrange|sheet|grid|passport|stamp|photo|copies|प्रती|फोटो|पासपोर्ट)/.test(low) &&
+      /(arrange|sheet|grid|passport|stamp|photo|copies|प्रती|फोटो|पासपोर्ट|लावा|एका\s*पानावर|बनव)/.test(low) &&
       (imageCount > 0 || /(passport|stamp|photo|फोटो|पासपोर्ट)/.test(low))
     ) {
       const copies =
@@ -75,7 +79,9 @@
       const hasStamp = /stamp|स्टॅम्प|स्टैंप/.test(low);
       const has2x2 = /2\s*x\s*2|2x2|inch/.test(low);
       const hasCustom = /(\d{2,3})\s*(?:x|×|by)\s*(\d{2,3})\s*(?:mm|cm)?/i.exec(low);
-      const nUpMatch = /(\d+)\s*(?:per\s*a4|up|on\s*a4|photos?\s*per\s*sheet)/i.exec(low);
+      const wordNumMap = { two: "2", four: "4", six: "6", दोन: "2", चार: "4", सहा: "6", दो: "2", छह: "6" };
+      const nUpMatch = /(\d+|two|four|six|दोन|चार|सहा|दो|छह)\s*(?:per\s*a4|up|on\s*(?:one\s*)?a4|photos?\s*(?:per|on)\s*(?:one\s*|a\s*|a4\s*)?(?:sheet|page)|फोटो\s*एका\s*(?:पानावर|पेज)|photo\s*ek\s*page)/i.exec(low);
+      const nUpKey = nUpMatch ? (wordNumMap[nUpMatch[1].toLowerCase()] || nUpMatch[1]) : null;
 
       let preset = null;
       let widthMm = 35;
@@ -90,8 +96,8 @@
         preset = "custom";
         widthMm = Number(hasCustom[1]);
         heightMm = Number(hasCustom[2]);
-      } else if (nUpMatch && ["2", "4", "6"].includes(nUpMatch[1])) {
-        preset = `a4_${nUpMatch[1]}up`;
+      } else if (nUpKey && ["2", "4", "6"].includes(nUpKey)) {
+        preset = `a4_${nUpKey}up`;
       }
 
       if (!preset) {
@@ -143,6 +149,40 @@
       };
     }
 
+    // 1B. Structural page operations (Merge / Delete / Extract / Split) execute BEFORE raster color filters
+    if (/(merge|combine|join|एकत्र|जोड़ें)/.test(low) && (pdfCount >= 2 || imageCount >= 1)) {
+      ops.push({ op: pdfCount === 0 && imageCount > 0 ? "images_to_pdf" : "merge" });
+      notes.push("Combining uploaded documents into one unified PDF.");
+    }
+
+    const ordinalWords = { first: "1", second: "2", third: "3", fourth: "4", fifth: "5", "1st": "1", "2nd": "2", "3rd": "3", "4th": "4", "5th": "5" };
+    const ordinalDel = low.match(/(?:remove|delete)\s+(?:the\s+)?(first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th)\s+page/i);
+    if (ordinalDel) {
+      ops.push({ op: "delete_pages", pages: ordinalWords[ordinalDel[1].toLowerCase()] });
+    } else if (/(remove|delete)\s+pages?\s+([0-9,\s-]+)/i.test(low)) {
+      const m = low.match(/(?:remove|delete)\s+pages?\s+([0-9,\s-]+)/i);
+      ops.push({ op: "delete_pages", pages: m[1].trim() });
+    } else if (/(extract|keep\s*only)\s+pages?\s+([0-9,\s-]+)/i.test(low)) {
+      const m = low.match(/(?:extract|keep\s*only)\s+pages?\s+([0-9,\s-]+)/i);
+      ops.push({ op: "extract", pages: m[2] ? m[2].trim() : m[1].trim() });
+    } else if (/split/i.test(low)) {
+      const m = low.match(/([0-9,\s-]+(?:\s*;\s*[0-9,\s-]+)*)/);
+      if (!m || !/\d/.test(m[1])) {
+        return {
+          mode: "local_rule_planner",
+          explanation: "Which page ranges would you like to split into separate PDFs?",
+          needs_clarification: true,
+          clarification_question: "Enter page ranges separated by semicolons (for example: 1-3; 4-6).",
+          clarification_options: [
+            { label: "First 2 pages (1-2)", prompt: "Extract pages 1-2" },
+            { label: "Split 1-2; 3-4", prompt: "Split pages 1-2; 3-4" },
+          ],
+          operations: [],
+        };
+      }
+      ops.push({ op: "split", ranges: m[1].split(";").map((s) => s.trim()).filter(Boolean) });
+    }
+
     // 2. Color inversion & ink saving
     if (/(invert|negative|dark\s*mode|उलट|रंग\s*उलट)/.test(low)) {
       if (/full\s*rgb|exact\s*rgb|raw\s*invert/.test(low)) {
@@ -154,7 +194,7 @@
       }
     }
 
-    if (/(white\s*backgrounds?|backgrounds?\s*(?:to\s*)?white|(?:black|dark)\s*text|text\s*(?:to\s*)?(?:black|dark)|less\s*(printer\s*)?ink|save\s*ink|eco|toner|कमी\s*शाई|स्याही\s*बचा)/.test(low)) {
+    if (/(white\s*backgrounds?|backgrounds?\s*(?:to\s*|ka\s*)?white|background\s*(?:pandhra|safed|सफेद|पांढरा)|(?:black|dark|kale|kala|काळे)\s*(?:text|akshar|अक्षर)|text\s*(?:to\s*)?(?:black|dark)|less\s*(printer\s*)?ink|save\s*ink|eco|toner|कमी\s*शाई|स्याही\s*बचा)/.test(low)) {
       ops.push({ op: "eco_ink", threshold: 195 });
       printSettings.printMode = "bw";
       if (/less\s*(printer\s*)?ink|save\s*ink|eco|कमी\s*शाई|स्याही/.test(low) && !/1\s*page|no\s*nup/.test(low) && !/(four|4|two|2|six|6|nine|9)\s*page/.test(low)) {
@@ -202,35 +242,7 @@
       }
     }
 
-    // 5. Merge / Split / Extract / Delete / Compress / Watermark / Page numbers / OCR
-    if (/(merge|combine|join|एकत्र|जोड़ें)/.test(low) && (pdfCount >= 2 || imageCount >= 1)) {
-      ops.push({ op: pdfCount === 0 && imageCount > 0 ? "images_to_pdf" : "merge" });
-      notes.push("Combining uploaded documents into one unified PDF.");
-    }
-
-    if (/(remove|delete)\s+pages?\s+([0-9,\s-]+)/i.test(low)) {
-      const m = low.match(/(?:remove|delete)\s+pages?\s+([0-9,\s-]+)/i);
-      ops.push({ op: "delete_pages", pages: m[1].trim() });
-    } else if (/(extract|keep\s*only)\s+pages?\s+([0-9,\s-]+)/i.test(low)) {
-      const m = low.match(/(?:extract|keep\s*only)\s+pages?\s+([0-9,\s-]+)/i);
-      ops.push({ op: "extract", pages: m[2] ? m[2].trim() : m[1].trim() });
-    } else if (/split/i.test(low)) {
-      const m = low.match(/([0-9,\s-]+(?:\s*;\s*[0-9,\s-]+)*)/);
-      if (!m || !/\d/.test(m[1])) {
-        return {
-          mode: "local_rule_planner",
-          explanation: "Which page ranges would you like to split into separate PDFs?",
-          needs_clarification: true,
-          clarification_question: "Enter page ranges separated by semicolons (for example: 1-3; 4-6).",
-          clarification_options: [
-            { label: "First 2 pages (1-2)", prompt: "Extract pages 1-2" },
-            { label: "Split 1-2; 3-4", prompt: "Split pages 1-2; 3-4" },
-          ],
-          operations: [],
-        };
-      }
-      ops.push({ op: "split", ranges: m[1].split(";").map((s) => s.trim()).filter(Boolean) });
-    }
+    // 5. Compress / Watermark / Page numbers / OCR
 
     if (/(compress|smaller\s*size|reduce\s*size|कॉम्प्रेस)/.test(low)) {
       ops.push({ op: "compress", dpi: 120, quality: 0.65 });
@@ -266,14 +278,31 @@
       notes.push("Running local OCR and embedding selectable searchable text.");
     }
 
-    // 6. N-up pages per sheet
-    const nupWordMap = { two: 2, four: 4, six: 6, nine: 9, sixteen: 16, "2": 2, "4": 4, "6": 6, "9": 9, "16": 16 };
-    const nupMatch = low.match(/\b(two|four|six|nine|sixteen|2|4|6|9|16)\s*(?:pages?\s*(?:per|on)\s*(?:one|a|1)?\s*(?:a4\s*)?sheet|per\s*page|up)\b/i);
+    // 6. N-up pages per sheet (handles English, Roman Marathi e.g. "2 page eka A4 var", Hinglish)
+    const nupWordMap = { two: 2, four: 4, six: 6, nine: 9, sixteen: 16, दोन: 2, चार: 4, सहा: 6, दो: 2, "2": 2, "4": 4, "6": 6, "9": 9, "16": 16 };
+    const nupMatch = low.match(/\b(two|four|six|nine|sixteen|दोन|चार|सहा|दो|2|4|6|9|16)\s*(?:pages?\s*(?:per|on|eka|ek)\s*(?:one|a|1)?\s*(?:a4\s*)?(?:sheet|var|par|pe|पानावर)|per\s*page|up)\b/i);
     if (nupMatch) {
       const n = nupWordMap[nupMatch[1].toLowerCase()] || 4;
       ops.push({ op: "nup", nUp: n });
       printSettings.pagesPerSheet = 1; // Already imposed cleanly onto A4 sheets!
       notes.push(`Imposing ${n} pages per A4 sheet cleanly.`);
+    }
+
+    // 7. Image resize / trim crop / format convert when an image is uploaded
+    const resizeMatch = low.match(/(?:resize|width).*?\b(\d{3,4})\s*px/i);
+    if (resizeMatch) {
+      ops.push({ op: "image_resize", widthPx: Number(resizeMatch[1]) });
+      notes.push(`Resizing image width to ${resizeMatch[1]} px.`);
+    }
+    const cropMatch = low.match(/crop\s*(?:margin)?\s*(\d{1,2})\s*%?/i);
+    if (cropMatch) {
+      ops.push({ op: "image_crop", trimPercent: Number(cropMatch[1]) });
+      notes.push(`Trimming ${cropMatch[1]}% outer image margin.`);
+    }
+    if (/convert.*\b(png|jpg|jpeg)\b/i.test(low) && imageCount > 0 && pdfCount === 0) {
+      const fmt = /png/i.test(low) ? "image/png" : "image/jpeg";
+      ops.push({ op: "image_convert", format: fmt });
+      notes.push(`Converting image format to ${fmt === "image/png" ? "PNG" : "JPG"}.`);
     }
 
     if (!ops.length) {
@@ -306,50 +335,107 @@
     };
   }
 
-  async function requestStudioPlan({ message, filesMeta = [], history = [], language = "en", getAuthToken, supabaseUrl, anonKey }) {
-    const localFallback = () => buildDeterministicStudioPlan(message, filesMeta, language);
+  async function requestStudioPlan({ message, filesMeta = [], history = [], language = "en", getAuthToken, supabaseUrl, anonKey, timeoutMs = 18000 }) {
+    const localFallback = () => {
+      const plan = buildDeterministicStudioPlan(message, filesMeta, language);
+      return { ...plan, sourceEngine: "local_fallback" };
+    };
 
     try {
       const token = typeof getAuthToken === "function" ? await getAuthToken() : null;
       if (!token || !supabaseUrl || !anonKey) {
-        return localFallback();
+        return {
+          sourceEngine: "gemini_unavailable",
+          mode: "gemini_unavailable",
+          providerConfigured: true,
+          errorCategory: "auth_required",
+          errorMessage: "Please sign in with your customer account to use live Gemini Cloud AI planning.",
+          fallbackPlan: localFallback(),
+        };
       }
-      const res = await fetch(`${supabaseUrl}/functions/v1/customer-ai`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: anonKey,
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action: "studio_plan",
-          message,
-          files_meta: filesMeta,
-          history,
-          language,
-        }),
-      });
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      let res;
+      try {
+        res = await fetch(`${supabaseUrl}/functions/v1/customer-ai`, {
+          method: "POST",
+          signal: controller ? controller.signal : undefined,
+          headers: {
+            "Content-Type": "application/json",
+            apikey: anonKey,
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: "studio_plan",
+            message,
+            files_meta: filesMeta,
+            history,
+            language,
+          }),
+        });
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success && data.live_ai && data.plan) {
         const cleanOps = sanitizePlanOperations(data.plan.operations);
-        if (cleanOps.length || data.plan.needs_clarification) {
+        const needsClarify = Boolean(data.plan.needs_clarification) && !cleanOps.length;
+        if (cleanOps.length || needsClarify) {
+          const recSettings = data.plan.recommended_print_settings ? { ...data.plan.recommended_print_settings } : undefined;
+          if (recSettings && cleanOps.some((o) => o.op === "nup" || o.op === "photo_sheet_a4")) {
+            recSettings.pagesPerSheet = 1;
+          }
           return {
-            mode: `live_gemini (${data.model || "gemini"})`,
+            sourceEngine: "gemini_cloud",
+            mode: `gemini_cloud (${data.model || "gemini"})`,
+            provider: data.provider || "gemini_cloud",
+            model: data.model || "gemini",
             providerConfigured: Boolean(data.provider_configured),
+            language: data.language || language,
+            usage: data.usage || null,
             explanation: data.plan.explanation,
-            needs_clarification: Boolean(data.plan.needs_clarification),
+            needs_clarification: needsClarify,
             clarification_question: data.plan.clarification_question || "",
             clarification_options: Array.isArray(data.plan.clarification_options) ? data.plan.clarification_options : [],
             operations: cleanOps,
-            recommended_print_settings: data.plan.recommended_print_settings || undefined,
+            recommended_print_settings: recSettings,
           };
         }
       }
-      const fallback = localFallback();
-      fallback.providerConfigured = Boolean(data?.provider_configured);
-      return fallback;
-    } catch (_) {
-      return localFallback();
+
+      const errCat = res.status === 401
+        ? "auth_required"
+        : res.status === 403
+        ? "forbidden"
+        : res.status === 429
+        ? "quota_exceeded"
+        : data?.error_category || "provider_error";
+      const errMsg = data?.error || (res.status === 429
+        ? "Too many quick AI requests. Please wait briefly or run Local Operation Planner."
+        : "Gemini Cloud AI could not plan this instruction right now.");
+
+      return {
+        sourceEngine: "gemini_unavailable",
+        mode: "gemini_unavailable",
+        providerConfigured: Boolean(data?.provider_configured),
+        model: data?.model || null,
+        errorCategory: errCat,
+        errorMessage: errMsg,
+        fallbackPlan: localFallback(),
+      };
+    } catch (err) {
+      const isTimeout = err?.name === "AbortError" || /abort|timeout/i.test(String(err?.message || ""));
+      return {
+        sourceEngine: "gemini_unavailable",
+        mode: "gemini_unavailable",
+        providerConfigured: true,
+        errorCategory: isTimeout ? "timeout" : "network_error",
+        errorMessage: isTimeout
+          ? "Gemini Cloud AI timed out while planning. You can retry or run the Local Operation Planner."
+          : "Network error reaching Gemini Cloud AI. You can run the Local Operation Planner offline.",
+        fallbackPlan: localFallback(),
+      };
     }
   }
 

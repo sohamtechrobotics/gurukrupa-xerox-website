@@ -382,6 +382,71 @@
       return;
     }
 
+    if (op === "image_adjust") {
+      await runImageCanvasTransform("Image Adjust", (c) => {
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        const d = ctx.getImageData(0, 0, c.width, c.height);
+        imgApi.adjustImagePixels(d.data, c.width, c.height, {
+          brightness: Number(step.brightness || 0),
+          contrast: Number(step.contrast || 0),
+          whitenBackground: Boolean(step.whitenBackground),
+          grayscale: Boolean(step.grayscale),
+        });
+        ctx.putImageData(d, 0, 0);
+        const angle = Number(step.straightenDeg || 0);
+        if (Math.abs(angle) > 0.2) {
+          const rad = (angle * Math.PI) / 180;
+          const rc = document.createElement("canvas");
+          rc.width = c.width;
+          rc.height = c.height;
+          const rctx = rc.getContext("2d");
+          rctx.fillStyle = "#ffffff";
+          rctx.fillRect(0, 0, rc.width, rc.height);
+          rctx.translate(rc.width / 2, rc.height / 2);
+          rctx.rotate(rad);
+          rctx.drawImage(c, -c.width / 2, -c.height / 2);
+          return rc;
+        }
+        return c;
+      });
+      return;
+    }
+
+    if (op === "image_crop") {
+      await runImageCanvasTransform("Trim Crop", (c) => {
+        const pct = Math.max(1, Math.min(35, Number(step.trimPercent || 5))) / 100;
+        const x = Math.round(c.width * pct);
+        const y = Math.round(c.height * pct);
+        const w = Math.max(20, c.width - x * 2);
+        const h = Math.max(20, c.height - y * 2);
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = h;
+        out.getContext("2d").drawImage(c, x, y, w, h, 0, 0, w, h);
+        return out;
+      });
+      return;
+    }
+
+    if (op === "image_resize") {
+      await runImageCanvasTransform("Resize Image", (c) => {
+        const targetW = Math.max(100, Math.min(4000, Number(step.widthPx || c.width)));
+        const targetH = Math.max(20, Math.round((c.height / c.width) * targetW));
+        const out = document.createElement("canvas");
+        out.width = targetW;
+        out.height = targetH;
+        out.getContext("2d").drawImage(c, 0, 0, targetW, targetH);
+        return out;
+      });
+      return;
+    }
+
+    if (op === "image_convert") {
+      const mime = step.format === "image/png" ? "image/png" : "image/jpeg";
+      await runImageCanvasTransform("Format Convert", (c) => c, mime);
+      return;
+    }
+
     if (op === "pdf_to_images") {
       if (!file || !isPdf(file)) throw new Error("Select a PDF file to export pages as PNG images.");
       setBusy(true, "Exporting PDF pages to PNG images…", 15);
@@ -899,12 +964,48 @@
 
   // ---- AI Assistant Interaction ----
 
+  function describeOperationStep(step) {
+    const op = String(step?.op || "");
+    const map = {
+      invert_full: "Full RGB colour invert",
+      invert_smart: "Smart dark-to-white background inversion",
+      grayscale: "Grayscale conversion",
+      bw_threshold: `Crisp Black & White (threshold ${step.threshold || 165})`,
+      eco_ink: "White background & dark text (Eco-Ink)",
+      merge: "Merge uploaded PDFs",
+      split: `Split PDF (${(step.ranges || []).join(", ")})`,
+      extract: `Extract pages (${step.pages || ""})`,
+      delete_pages: `Delete pages (${Array.isArray(step.pages) ? step.pages.join(",") : step.pages || ""})`,
+      reorder: `Reorder pages (${(step.order || []).join(",")})`,
+      rotate: `Rotate ${step.degrees || 90}°`,
+      compress: `Compress PDF (${step.dpi || 120} DPI)`,
+      page_numbers: `Add page numbers (${step.position || "bottom-center"})`,
+      watermark_text: `Add text watermark "${step.text || ""}"`,
+      watermark_image: "Apply logo watermark",
+      nup: `Impose ${step.nUp || 4} pages per A4 sheet`,
+      page_size: `Format to ${step.size || "A4"} (${step.marginMm ?? 8} mm margin)`,
+      remove_blank_pages: `Remove blank pages (≤${step.thresholdPercent ?? 0.35}% ink)`,
+      auto_orient: "Align mismatched page orientations",
+      scan_enhance: "Enhance scan shadows & text sharpness",
+      images_to_pdf: "Convert images to A4 PDF",
+      pdf_to_images: "Export PDF pages to PNG",
+      photo_sheet_a4: `Arrange A4 photo sheet (${step.preset || "passport_in"}, ${step.copiesPerPhoto || 1}× each)`,
+      ocr_searchable_pdf: `Run OCR & build searchable PDF (${step.language || "eng"})`,
+      image_adjust: "Adjust image brightness/contrast/whiten",
+      image_crop: `Trim image margin (${step.trimPercent || 5}%)`,
+      image_resize: `Resize image width to ${step.widthPx || 1200} px`,
+      image_convert: `Convert image format (${step.format === "image/png" ? "PNG" : "JPG"})`,
+    };
+    return map[op] || op;
+  }
+
   function appendAiMessage(role, text, options = null) {
     const stream = $id("studioAiStream");
     if (!stream) return;
     const bubble = document.createElement("div");
     bubble.className = `studio-ai-msg studio-ai-${role}`;
     const p = document.createElement("p");
+    p.style.whiteSpace = "pre-line";
     p.textContent = text;
     bubble.appendChild(p);
 
@@ -916,13 +1017,57 @@
         btn.type = "button";
         btn.className = "studio-ai-pill";
         btn.textContent = opt.label;
-        btn.addEventListener("click", () => handleAiInstruction(opt.prompt));
+        btn.addEventListener("click", () => {
+          if (typeof opt.onClick === "function") opt.onClick();
+          else if (opt.prompt) handleAiInstruction(opt.prompt);
+        });
         pills.appendChild(btn);
       });
       bubble.appendChild(pills);
     }
     stream.appendChild(bubble);
     stream.scrollTop = stream.scrollHeight;
+  }
+
+  function setAiModeBadge(kind, label) {
+    const modeEl = $id("studioAiModeBadge");
+    if (!modeEl) return;
+    modeEl.textContent = label;
+    modeEl.classList.toggle("is-cloud", kind === "cloud");
+    modeEl.classList.toggle("is-fallback", kind === "fallback");
+  }
+
+  async function executeValidatedPlan(plan, { engineLabel, isCloud }) {
+    if (plan.needs_clarification && (!plan.operations || !plan.operations.length)) {
+      appendAiMessage(
+        "assistant",
+        `${plan.explanation}\n\n${plan.clarification_question || ""}`.trim(),
+        plan.clarification_options,
+      );
+      state.aiHistory.push({ role: "assistant", content: plan.explanation });
+      return;
+    }
+
+    const stepsList = (plan.operations || []).map((s, idx) => `${idx + 1}. ${describeOperationStep(s)}`).join("\n");
+    appendAiMessage(
+      "assistant",
+      `${plan.explanation}\n\n${engineLabel} planned:\n${stepsList}\n\nExecuting in Studio…`,
+    );
+
+    for (const opStep of plan.operations) {
+      await executeStructuredOperation(opStep);
+    }
+
+    if (plan.recommended_print_settings) {
+      applyRecommendedStage2(plan.recommended_print_settings);
+    }
+
+    const activeFile = state.edited[state.activeIndex];
+    const doneMsg = isCloud
+      ? `Done via Gemini Cloud plan! Updated preview: ${activeFile?.name || "document"} (${state.activePageCount} page(s)). Please inspect the preview above — click "✓ Use Edited Output for Print ↓" to confirm or "↩ Undo" to revert.`
+      : `Done via Local Operation Planner! Updated preview: ${activeFile?.name || "document"} (${state.activePageCount} page(s)). Inspect above and click "✓ Use Edited Output for Print ↓" or "↩ Undo".`;
+    appendAiMessage("assistant", doneMsg);
+    state.aiHistory.push({ role: "assistant", content: doneMsg });
   }
 
   async function handleAiInstruction(rawPrompt) {
@@ -937,6 +1082,7 @@
     state.aiHistory.push({ role: "user", content: text });
     const aiBtn = $id("studioAiSendBtn");
     if (aiBtn) aiBtn.disabled = true;
+    setAiModeBadge("cloud", "✦ Asking Gemini Cloud…");
 
     try {
       const filesMeta = state.edited.map((f, idx) => ({
@@ -960,32 +1106,28 @@
         },
       });
 
-      const modeEl = $id("studioAiModeBadge");
-      if (modeEl) {
-        modeEl.textContent = String(plan.mode || "").startsWith("live_gemini") ? "Live Gemini AI" : "Local Operation Planner";
+      if (plan.sourceEngine === "gemini_cloud") {
+        setAiModeBadge("cloud", `✦ Gemini Cloud AI · ${plan.model || "Active"}`);
+        await executeValidatedPlan(plan, { engineLabel: `Gemini Cloud AI (${plan.model || "Active"})`, isCloud: true });
+      } else {
+        setAiModeBadge("fallback", "⚠ Gemini Unavailable · Fallback Ready");
+        const fallbackPlan = plan.fallbackPlan || window.GKXStudioAi.buildDeterministicStudioPlan(text, filesMeta, document.documentElement.lang || "en");
+        appendAiMessage(
+          "assistant",
+          `Gemini Cloud AI unavailable (${plan.errorMessage || "temporary error"}). Never silently substituting — you can run the offline Local Operation Planner below:`,
+          [
+            {
+              label: "⚙ Run Local Operation Planner Instead",
+              onClick: async () => {
+                setAiModeBadge("fallback", "⚙ Local Operation Planner (Fallback)");
+                await executeValidatedPlan(fallbackPlan, { engineLabel: "Local Operation Planner (Fallback)", isCloud: false });
+              },
+            },
+          ],
+        );
       }
-
-      if (plan.needs_clarification && (!plan.operations || !plan.operations.length)) {
-        appendAiMessage("assistant", plan.clarification_question || plan.explanation, plan.clarification_options);
-        state.aiHistory.push({ role: "assistant", content: plan.explanation });
-        return;
-      }
-
-      appendAiMessage("assistant", `${plan.explanation} (Applying ${plan.operations.length} step(s)…)`);
-
-      for (const opStep of plan.operations) {
-        await executeStructuredOperation(opStep);
-      }
-
-      if (plan.recommended_print_settings) {
-        applyRecommendedStage2(plan.recommended_print_settings);
-      }
-
-      const activeFile = state.edited[state.activeIndex];
-      const summary = `Done! Updated preview (${activeFile?.name || "document"}, ${state.activePageCount} page(s)). You can ask for another edit, Undo, or proceed to payment.`;
-      appendAiMessage("assistant", summary);
-      state.aiHistory.push({ role: "assistant", content: summary });
     } catch (err) {
+      setAiModeBadge("fallback", "⚠ Edit Error");
       appendAiMessage("assistant", `Could not complete edit: ${err?.message || "Please check your instruction."}`);
     } finally {
       if (aiBtn) aiBtn.disabled = false;
